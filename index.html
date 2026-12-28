@@ -436,7 +436,7 @@ function paint(){
   for(const Z of[...new Set([Math.max(13,z-3),z-1,z])]){const x0=Math.floor(C.tileX(Math.min(...lo),Z)),x1=Math.floor(C.tileX(Math.max(...lo),Z)),y0=Math.floor(C.tileY(Math.max(...la),Z)),y1=Math.floor(C.tileY(Math.min(...la),Z));if((x1-x0+1)*(y1-y0+1)>120)continue;
     for(let X=x0;X<=x1;X++)for(let Y=y0;Y<=y1;Y++){const t=Z===z-1?tiles.get(Z+'/'+X+'/'+Y):tile(Z,X,Y);if(!t||!t.ok)continue;
       const a=fr.to([C.tileLat(Y,Z),C.tileLon(X,Z)]),b=fr.to([C.tileLat(Y+1,Z),C.tileLon(X+1,Z)]),q=toS(a),w=(b.x-a.x)*view.s,h=(a.y-b.y)*view.s;
-      cx.save();cx.translate(q.x,q.y);cx.rotate(view.b);cx.drawImage(t.i,0,0,w+.6,h+.6);cx.restore()}}
+      cx.save();cx.translate(q.x,q.y);cx.rotate(-view.b);cx.drawImage(t.i,0,0,w+.6,h+.6);cx.restore()}}
   if(ed)return paintEdit();if(!hole)return;
   const o=calc(),boxes=[];
   if(S.feats.haz)for(const h of co._h){poly(h.r);cx.strokeStyle=h.t==='b'?'#fff3c4':'#7cc7ff';cx.lineWidth=1.5;cx.stroke()}
@@ -460,7 +460,7 @@ function dot(p,c,r=6){cx.beginPath();cx.arc(p.x,p.y,r,0,7);cx.fillStyle=c;cx.fil
 function flag(P){cx.lineCap='round';cx.beginPath();cx.moveTo(P.x,P.y);cx.lineTo(P.x,P.y-38);cx.strokeStyle='#000';cx.lineWidth=5;cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();cx.beginPath();cx.moveTo(P.x,P.y-39);cx.lineTo(P.x+24,P.y-31);cx.lineTo(P.x,P.y-22);cx.closePath();cx.fillStyle='#d9331f';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();dot(P,'#fff',3.5);cx.lineCap='butt'}
 function paintSlope(){
   if(!heat||heat.f!==field){const s=4,c=document.createElement('canvas');c.width=field.nx*s;c.height=field.ny*s;const g=c.getContext('2d');for(let j=0;j<c.height;j+=2)for(let i=0;i<c.width;i+=2){const v=field.at(field.x0+(i+1)/s,field.y0+field.ny-(j+1)/s),m=Math.hypot(v.x,v.y);g.fillStyle=RAMP.find(r=>m<r[0])[1];g.fillRect(i,j,2,2)}heat={f:field,c}}
-  cx.save();poly(ring);cx.clip();const q=toS({x:field.x0,y:field.y0+field.ny});cx.translate(q.x,q.y);cx.rotate(view.b);cx.globalAlpha=.62;cx.drawImage(heat.c,0,0,field.nx*view.s,field.ny*view.s);cx.restore();
+  cx.save();poly(ring);cx.clip();const q=toS({x:field.x0,y:field.y0+field.ny});cx.translate(q.x,q.y);cx.rotate(-view.b);cx.globalAlpha=.62;cx.drawImage(heat.c,0,0,field.nx*view.s,field.ny*view.s);cx.restore();
   const st=Math.max(3,30/view.s),c=C.centroid(ring);cx.strokeStyle='#0c1a12';cx.fillStyle='#0c1a12';cx.lineWidth=1.8;
   for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){const p={x:c.x+i*st,y:c.y+j*st};if(!C.inRing(p,ring)||C.ringDist(p,ring)<1)continue;const v=field.at(p.x,p.y),m=Math.hypot(v.x,v.y);if(m<.006)continue;const L=Math.min(24,8+m*330)/view.s/2,d={x:-v.x/m,y:-v.y/m},a=toS({x:p.x-d.x*L,y:p.y-d.y*L}),b=toS({x:p.x+d.x*L,y:p.y+d.y*L}),t=Math.atan2(b.y-a.y,b.x-a.x);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();cx.beginPath();cx.moveTo(b.x+2*Math.cos(t),b.y+2*Math.sin(t));cx.lineTo(b.x-6*Math.cos(t-.5),b.y-6*Math.sin(t-.5));cx.lineTo(b.x-6*Math.cos(t+.5),b.y-6*Math.sin(t+.5));cx.fill()}
 }
