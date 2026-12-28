@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ゴルフナビ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ゴルフナビ">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light;--ink:#12241b;--sub:#56665c;--paper:#fff;--ground:#eaeee8;--line:#d3dbd2;--green:#1a6838;--flag:#d9331f;--me:#1062d0;--soft:#e4efe4}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);background:var(--paper);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--me);outline-offset:1px}
+#app{height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#view{flex:1;min-height:0;display:flex;flex-direction:column}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:var(--paper)}
+#tabs button{height:50px;font-size:13px;font-weight:600;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
+#tabs button[aria-current=true]{color:var(--green)}
+#tabs svg{width:22px;height:22px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.page{overflow-y:auto;flex:1;padding:16px 16px 32px;background:var(--ground);-webkit-overflow-scrolling:touch}
+h1{font-size:26px;line-height:1.2;margin:4px 0 14px}
+h2{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 10px}
+.sub{color:var(--sub);font-size:14px}
+.btn{min-height:46px;padding:0 16px;border-radius:10px;background:var(--green);color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.btn.w{width:100%}
+.btn.g{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center}
+.list{background:var(--paper);border-radius:12px;overflow:hidden}
+.list>*{border-bottom:1px solid var(--line)}
+.list>*:last-child{border-bottom:0}
+input[type=text],input[type=number],input[type=search],textarea{width:100%;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+textarea{height:auto;padding:10px 12px;line-height:1.45;resize:vertical}
+/* nav */
+#head{display:flex;align-items:center;height:50px;padding:0 6px;border-bottom:1px solid var(--line)}
+#head .ar{width:46px;height:46px;display:grid;place-items:center}
+#head .ar svg{width:24px;height:24px}
+#head .hole{flex:1;text-align:center;line-height:1.15}
+#head .hole b{font-size:21px}
+#head .hole small{display:block;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#map{position:relative;flex:1;min-height:0;background:#4d6650;overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mapbtns{position:absolute;right:8px;top:8px;display:grid;gap:8px}
+.mapbtns button{min-width:56px;height:44px;padding:0 10px;border-radius:10px;background:rgba(255,255,255,.95);font-size:14px;font-weight:700}
+.mapbtns button.on{background:var(--ink);color:#fff}
+#gps{position:absolute;left:8px;top:8px;max-width:62%;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.95);font-size:13px;font-weight:600;line-height:1.35;text-align:left}
+#gps i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#9aa}
+#gps.ok i{background:#19a050}#gps.man i{background:var(--me)}#gps.bad i{background:var(--flag)}
+#attr{position:absolute;left:6px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+#attr a{color:#fff}
+#legend{position:absolute;left:8px;top:58px;background:rgba(255,255,255,.95);border-radius:8px;padding:5px 8px;font-size:12px;line-height:1.3}
+#legend span{display:inline-block;width:13px;height:13px;border-radius:3px;margin:0 4px 0 0;vertical-align:-2px}
+#panel{padding:8px 12px 10px;border-top:1px solid var(--line);max-height:52%;overflow-y:auto}
+.dist{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:14px}
+.dist .big{font-size:60px;line-height:.95;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.dist .big small{font-size:20px;font-weight:700;letter-spacing:0;margin-left:2px}
+.dist .lab{font-size:13px;font-weight:600;color:var(--sub)}
+.fb{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center}
+.fb div{font-size:12px;color:var(--sub);line-height:1.25}
+.fb b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.cards{display:flex;gap:8px;overflow-x:auto;margin:8px -12px 0;padding:0 12px 2px;scroll-snap-type:x proximity;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.card{flex:0 0 76%;scroll-snap-align:center;background:var(--soft);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.4;text-align:left}
+.card.top{background:var(--green);color:#fff}
+.card b{font-size:18px}
+.card .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card .m{margin-top:3px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.card.solo{flex:1 0 100%}
+.act{display:flex;gap:8px;margin-top:8px}
+.act button{flex:1;min-height:44px;border-radius:10px;font-size:14px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--line);line-height:1.2;padding:4px}
+.put{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.put>div{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.35}
+.put .ad{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 12px}
+.put .ad .step button{background:#fff;font-size:18px}
+.put b{display:block;font-size:22px;line-height:1.2}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:10px;background:var(--soft);font-size:22px;font-weight:700;flex:none}
+.step output{min-width:34px;text-align:center;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+/* sheet */
+#sheet{position:fixed;inset:0;background:rgba(10,20,14,.5);display:none;align-items:flex-end;z-index:20}
+#sheet.on{display:flex}
+#sheet>div{background:var(--paper);width:100%;max-height:86%;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#sheet h2{margin:0 0 12px;font-size:20px}
+.grid9{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-bottom:12px}
+.grid9 button{height:44px;border-radius:9px;background:var(--soft);font-weight:700}
+.grid9 button.on{background:var(--green);color:#fff}
+.grid9 button.near{box-shadow:inset 0 0 0 2.5px var(--me)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.chips button{min-width:52px;height:44px;padding:0 13px;border-radius:22px;background:var(--soft);font-weight:700;font-size:15px}
+.chips button.on{background:var(--green);color:#fff}
+#toast{position:fixed;left:16px;right:16px;top:calc(58px + env(safe-area-inset-top));background:var(--ink);color:#fff;border-radius:11px;padding:11px 14px;font-size:14px;font-weight:600;opacity:0;transform:translateY(-8px);transition:.2s;pointer-events:none;z-index:30}
+#toast.on{opacity:1;transform:none}
+/* courses / clubs / score */
+.course{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:13px 14px;min-height:64px}
+.course b{display:block;font-size:16px;line-height:1.35}
+.course span{font-size:13px;color:var(--sub)}
+.course>div{flex:1}
+.club{background:var(--paper);border-radius:12px;padding:12px;margin-bottom:10px}
+.club header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.club header b{font-size:21px}
+.txt{min-height:44px;padding:0 8px;color:var(--sub);font-size:14px;font-weight:600}
+.shot{border-top:1px solid var(--line);padding:10px 0 8px}
+.shot .n{display:grid;grid-template-columns:1fr 88px 80px;gap:7px;align-items:end;margin-bottom:7px}
+.shot label{font-size:12px;color:var(--sub);display:block}
+.sc{display:grid;grid-template-columns:44px 1fr 1fr;align-items:center;gap:4px;padding:6px 10px}
+.sc b{font-size:17px;line-height:1.1}.sc b small{display:block;font-size:11px;color:var(--sub);font-weight:500}
+.sc .step{justify-content:center}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;min-height:56px;width:100%;text-align:left}
+.tog i{flex:none;width:50px;height:30px;border-radius:15px;background:#b9c4bb;position:relative;transition:.15s}
+.tog i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.tog[aria-checked=true] i{background:var(--green)}.tog[aria-checked=true] i::after{left:23px}
+.tog span small{display:block;color:var(--sub);font-size:13px;line-height:1.35}
+.sum{display:flex;gap:22px;background:var(--paper);border-radius:12px;padding:10px 16px;margin-bottom:10px}
+.sum div{font-size:13px;color:var(--sub)}.sum b{display:block;font-size:30px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--green)}
+@media(min-width:700px){#app{max-width:520px;margin:auto;border-inline:1px solid var(--line)}#sheet>div{max-width:520px;margin:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div id="view"></div>
+<nav id="tabs">
+<button data-tab="nav"><svg viewBox="0 0 24 24"><path d="M7 21V3l11 4.5L7 12"/><path d="M4 21h9"/></svg>ナビ</button>
+<button data-tab="clubs"><svg viewBox="0 0 24 24"><path d="M17 3 9 17c-1 2-5 3-6 1s2-3 5-2"/><circle cx="17" cy="19" r="2"/></svg>クラブ</button>
+<button data-tab="score"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>スコア</button>
+<button data-tab="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>設定</button>
+</nav></div>
+<div id="sheet" role="dialog" aria-modal="true"><div></div></div>
+<div id="toast" role="status"></div>
+<script>
+/* 計算だけのファイル（画面なし）。距離・標高・傾斜・パット・コースデータの読み取り */
+(function(root){
+'use strict';
+const YD=1.0936133, G=9.80665, A=6378137, E2=0.00669437999;
+const rad=d=>d*Math.PI/180;
+
+/* ---- 緯度経度 <-> コース中心からのメートル (x=東, y=北) ---- */
+function frame(lat0,lon0){
+  const s=Math.sin(rad(lat0)),w=1-E2*s*s;
+  const M=A*(1-E2)/Math.pow(w,1.5),N=A/Math.sqrt(w),kx=N*Math.cos(rad(lat0))*Math.PI/180,ky=M*Math.PI/180;
+  return{lat0,lon0,to:(p)=>({x:(p[1]-lon0)*kx,y:(p[0]-lat0)*ky}),from:(q)=>[lat0+q.y/ky,lon0+q.x/kx]};
+}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+const unit=(a,b)=>{const d=dist(a,b)||1e-9;return{x:(b.x-a.x)/d,y:(b.y-a.y)/d}};
+function centroid(r){
+  let a=0,x=0,y=0;const o=r[0];
+  for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length],px=p.x-o.x,py=p.y-o.y,qx=q.x-o.x,qy=q.y-o.y,c=px*qy-qx*py;a+=c;x+=(px+qx)*c;y+=(py+qy)*c}
+  if(Math.abs(a)<1e-6){for(const p of r){x+=p.x;y+=p.y}return{x:x/r.length,y:y/r.length}}
+  return{x:o.x+x/(3*a),y:o.y+y/(3*a)};
+}
+function inRing(p,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;const t=l?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
+function ringDist(p,r){let m=1e9;for(let i=0;i<r.length;i++)m=Math.min(m,segDist(p,r[i],r[(i+1)%r.length]));return m}
+function circle(c,r){const o=[];for(let i=0;i<20;i++){const a=i/20*2*Math.PI;o.push({x:c.x+r*Math.cos(a),y:c.y+r*Math.sin(a)})}return o}
+
+/* 狙う線がグリーンに入る距離と抜ける距離 */
+function frontBack(me,ring){
+  const c=centroid(ring),u=unit(me,c),ts=[];
+  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];
+    const la=(a.x-me.x)*u.y-(a.y-me.y)*u.x,lb=(b.x-me.x)*u.y-(b.y-me.y)*u.x;
+    if((la>0)!==(lb>0)){const t=la/(la-lb),p=lerp(a,b,t);ts.push((p.x-me.x)*u.x+(p.y-me.y)*u.y)}}
+  if(ts.length<2)return null;
+  return{front:Math.max(0,Math.min(...ts)),back:Math.max(...ts),mid:dist(me,c)};
+}
+/* 狙う線のまわりにかかる障害物の手前と奥 */
+function hazardSpan(me,target,ring){
+  const u=unit(me,target),D=dist(me,target);let near=1e9,far=-1;
+  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],n=Math.max(1,Math.ceil(dist(a,b)/3));
+    for(let k=0;k<n;k++){const p=lerp(a,b,k/n),dx=p.x-me.x,dy=p.y-me.y,al=dx*u.x+dy*u.y,la=Math.abs(dx*u.y-dy*u.x);
+      if(al>3&&la<Math.max(12,Math.min(22,al*.13))){const d=Math.hypot(dx,dy);near=Math.min(near,d);far=Math.max(far,d)}}}
+  return far<0||near>D+15||inRing(me,ring)?null:{near,far};
+}
+/* ホールの線上で、今いる場所からちょうど d メートルの地点（曲がったホール用） */
+function pathPoint(me,path,d){
+  for(let i=path.length-1;i>0;i--){const a=path[i-1],b=path[i];
+    if(dist(me,b)<=d)return i===path.length-1?null:b;
+    if(dist(me,a)<=d){let lo=0,hi=1;for(let k=0;k<30;k++){const m=(lo+hi)/2;dist(me,lerp(a,b,m))<=d?lo=m:hi=m}return lerp(a,b,lo)}}
+  return null;
+}
+
+/* ---- 地図タイル ---- */
+const tileX=(lon,z)=>(lon+180)/360*2**z;
+const tileY=(lat,z)=>(1-Math.asinh(Math.tan(rad(lat)))/Math.PI)/2*2**z;
+const tileLon=(x,z)=>x/2**z*360-180;
+const tileLat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
+
+/* 標高PNGを1画素ずつ正確に読む。canvas経由だとブラウザの追跡防止で値が乱れることがあるため自前で展開 */
+async function decodePNG(buf){
+  const b=new Uint8Array(buf),dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  if(dv.getUint32(0)!==0x89504e47)throw new Error('png');
+  let p=8,w,h,depth,type,il,pal,parts=[];
+  while(p<b.length){const len=dv.getUint32(p),t=String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7]),d=b.subarray(p+8,p+8+len);
+    if(t==='IHDR'){w=dv.getUint32(p+8);h=dv.getUint32(p+12);depth=d[8];type=d[9];il=d[12]}
+    else if(t==='PLTE')pal=d;else if(t==='IDAT')parts.push(d);else if(t==='IEND')break;p+=12+len}
+  const ch={2:3,6:4,3:1}[type];if(!ch||il||(depth!==8&&type!==3))throw new Error('png type');
+  const raw=new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  const bpp=type===3?1:ch,stride=type===3?Math.ceil(w*depth/8):w*ch,out=new Uint8Array(w*h*3);let prev=new Uint8Array(stride);
+  for(let y=0,o=0;y<h;y++){const f=raw[o++],cur=raw.slice(o,o+stride);o+=stride;
+    for(let i=0;i<stride;i++){const l=i>=bpp?cur[i-bpp]:0,u=prev[i],c=i>=bpp?prev[i-bpp]:0;let a=0;
+      if(f===1)a=l;else if(f===2)a=u;else if(f===3)a=(l+u)>>1;else if(f===4){const q=l+u-c,pa=Math.abs(q-l),pb=Math.abs(q-u),pc=Math.abs(q-c);a=pa<=pb&&pa<=pc?l:pb<=pc?u:c}
+      cur[i]=cur[i]+a}
+    for(let x=0;x<w;x++){const k=(y*w+x)*3;
+      if(type===3){const v=(cur[x*depth>>3]>>(8-depth-(x*depth&7)))&((1<<depth)-1);out[k]=pal[v*3];out[k+1]=pal[v*3+1];out[k+2]=pal[v*3+2]}
+      else{out[k]=cur[x*ch];out[k+1]=cur[x*ch+1];out[k+2]=cur[x*ch+2]}}
+    prev=cur}
+  return{w,h,rgb:out};
+}
+function demHeights(png){const n=png.w*png.h,o=new Float32Array(n);for(let i=0;i<n;i++){const v=png.rgb[i*3]*65536+png.rgb[i*3+1]*256+png.rgb[i*3+2];o[i]=v===8388608?NaN:(v<8388608?v:v-16777216)*.01}return o}
+const DEMS=[{id:'dem1a_png',z:17,h:1.2,name:'1mデータ'},{id:'dem5a_png',z:15,h:3,name:'5mデータ'},{id:'dem5b_png',z:15,h:3,name:'5mデータ'},{id:'dem_png',z:14,h:6,name:'10mデータ'}];
+class Dem{
+  constructor(load){this.load=load;this.t=new Map()}
+  key(d,x,y){return d.id+'/'+d.z+'/'+x+'/'+y}
+  need(d,lls){const s=new Set();for(const p of lls){const X=tileX(p[1],d.z)*256-.5,Y=tileY(p[0],d.z)*256-.5;for(const i of[0,1])for(const j of[0,1])s.add(((Math.floor(X)+i)>>8)+','+((Math.floor(Y)+j)>>8))}return[...s].map(k=>k.split(',').map(Number))}
+  async ensure(d,lls){await Promise.all(this.need(d,lls).map(([x,y])=>{const k=this.key(d,x,y);
+    if(!this.t.has(k)){const pr=this.load(d,x,y).then(v=>{this.t.set(k,v);return v},e=>{if(e&&e.gone)this.t.set(k,null);else this.t.delete(k);return null});this.t.set(k,pr)}
+    return this.t.get(k)}))}
+  px(d,X,Y){const a=this.t.get(this.key(d,X>>8,Y>>8));return a&&a.length?a[(Y&255)*256+(X&255)]:NaN}
+  at(d,p){const X=tileX(p[1],d.z)*256-.5,Y=tileY(p[0],d.z)*256-.5,x=Math.floor(X),y=Math.floor(Y),fx=X-x,fy=Y-y;
+    return(this.px(d,x,y)*(1-fx)+this.px(d,x+1,y)*fx)*(1-fy)+(this.px(d,x,y+1)*(1-fx)+this.px(d,x+1,y+1)*fx)*fy}
+  /* すべての点で値がある、いちばん細かいデータを選ぶ */
+  async heights(lls){for(const d of DEMS){await this.ensure(d,lls);const h=lls.map(p=>this.at(d,p));if(h.every(Number.isFinite))return{d,h}}return null}
+  /* グリーンまわりの傾き(1mごと)。まわりの点に平面を当てはめて、細かいノイズをならす */
+  async field(fr,ring){
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of ring){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+    x0-=14;y0-=14;x1+=14;y1+=14;const c=centroid(ring);
+    for(const d of DEMS){const m=d.h*2+2,cs=[];for(let x=x0-m;x<=x1+m+20;x+=20)for(let y=y0-m;y<=y1+m+20;y+=20)cs.push(fr.from({x:Math.min(x,x1+m),y:Math.min(y,y1+m)}));
+      await this.ensure(d,[...cs,fr.from(c)]);if(!Number.isFinite(this.at(d,fr.from(c))))continue;
+      const nx=Math.ceil(x1-x0)+1,ny=Math.ceil(y1-y0)+1,gx=new Float32Array(nx*ny),gy=new Float32Array(nx*ny);let bad=0;
+      const hh=(x,y)=>this.at(d,fr.from({x,y}));
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let sx=0,sy=0,sw=0;
+        for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const z=hh(x0+i+a*d.h,y0+j+b*d.h);sx+=a*z;sy+=b*z;sw+=a*a}
+        const k=j*nx+i;gx[k]=sx/(sw*d.h);gy[k]=sy/(sw*d.h);if(!Number.isFinite(gx[k])||!Number.isFinite(gy[k])){gx[k]=gy[k]=0;bad++}}
+      if(bad>nx*ny*.3)continue;
+      return{d,x0,y0,nx,ny,gx,gy,at(x,y){const X=Math.max(0,Math.min(nx-1.001,x-x0)),Y=Math.max(0,Math.min(ny-1.001,y-y0)),i=Math.floor(X),j=Math.floor(Y),f=X-i,g=Y-j,k=j*nx+i;
+        const q=v=>(v[k]*(1-f)+v[k+1]*f)*(1-g)+(v[k+nx]*(1-f)+v[k+nx+1]*f)*g;return{x:q(gx),y:q(gy)}}}}
+    return null}
+}
+
+/* ---- パット：転がりを細かく刻んで計算 ---- */
+const stimpMu=ft=>1.83*1.83/(2*G*ft*.3048);
+const OVER=.3; /* カップを30cmオーバーする強さ */
+function roll(b,u,v0,D,uh,mu,grad,keep){
+  let x=b.x,y=b.y,vx=u.x*v0,vy=u.y*v0,t=0;const pts=[{x,y}],dt=.01,r={x:uh.y,y:-uh.x};
+  while(t<30){const v=Math.hypot(vx,vy),g=grad(x,y);
+    if(v<.015)return{hit:false,along:(x-b.x)*uh.x+(y-b.y)*uh.y,pts};
+    const ax=-mu*G*vx/v-5/7*G*g.x,ay=-mu*G*vy/v-5/7*G*g.y,ox=x,oy=y;
+    x+=vx*dt+ax*dt*dt/2;y+=vy*dt+ay*dt*dt/2;const nx=vx+ax*dt,ny=vy+ay*dt;
+    if(nx*vx+ny*vy<=0){vx=vy=0}else{vx=nx;vy=ny}t+=dt;
+    if(keep)pts.push({x,y});
+    const al=(x-b.x)*uh.x+(y-b.y)*uh.y;
+    if(al>=D){const ao=(ox-b.x)*uh.x+(oy-b.y)*uh.y,k=(D-ao)/(al-ao||1),px=ox+(x-ox)*k,py=oy+(y-oy)*k;return{hit:true,lat:(px-b.x)*r.x+(py-b.y)*r.y,v:Math.hypot(vx,vy),pts}}}
+  return{hit:false,along:(x-b.x)*uh.x+(y-b.y)*uh.y,pts};
+}
+function solvePutt(b,h,mu,grad){
+  const D=dist(b,h);if(D<.3||D>60)return null;const uh=unit(b,h),r={x:uh.y,y:-uh.x},vh2=2*mu*G*OVER;
+  let th=0,v2=2*mu*G*(D+OVER),res,ok=false,al=0;
+  const n=20;for(let i=0;i<=n;i++){const p=lerp(b,h,i/n),g=grad(p.x,p.y);al+=(g.x*uh.x+g.y*uh.y)/(n+1)}
+  v2=Math.max(.05,v2+2*5/7*G*al*D);
+  for(let i=0;i<60;i++){const c=Math.cos(th),s=Math.sin(th);
+    res=roll(b,{x:uh.x*c+r.x*s,y:uh.y*c+r.y*s},Math.sqrt(v2),D,uh,mu,grad,false);
+    if(!res.hit){v2*=1+Math.min(.5,Math.max(.03,(D-res.along)/D*.7));continue}
+    const dv=vh2-res.v*res.v;if(Math.abs(res.lat)<.005&&(Math.abs(dv)<.03||v2<=.0101)){ok=true;break}
+    th-=.8*res.lat/D;th=Math.max(-1.2,Math.min(1.2,th));v2=Math.max(.01,v2+.7*dv)}
+  const c=Math.cos(th),s=Math.sin(th);res=roll(b,{x:uh.x*c+r.x*s,y:uh.y*c+r.y*s},Math.sqrt(v2),D,uh,mu,grad,true);
+  let cr=0;for(let i=0;i<=n;i++){const p=lerp(b,h,i/n),g=grad(p.x,p.y);cr+=(g.x*r.x+g.y*r.y)/(n+1)}
+  return{ok,D,aim:D*Math.tan(th),eq:Math.max(0,v2/(2*mu*G)-OVER),along:al,cross:cr,path:res.pts,runaway:-5/7*al>=mu*.92};
+}
+/* 寄せ：キャリー割合 c のショットを、転がる区間の傾きで補正して落とし所を出す */
+function landing(D,c,s,mu){const f=Math.max(.35,Math.min(2.2,mu/Math.max(mu*.3,mu+5/7*s)));return D/(1+(1-c)/c*f)}
+
+/* ---- OpenStreetMapのデータをコースに変換 ---- */
+const latlon=g=>g.filter(Boolean).map(p=>[+p.lat.toFixed(6),+p.lon.toFixed(6)]);
+function rings(e){
+  if(e.type==='way')return e.geometry&&e.geometry.length>3?[latlon(e.geometry)]:[];
+  const segs=(e.members||[]).filter(m=>m.type==='way'&&m.role!=='inner'&&m.geometry).map(m=>latlon(m.geometry)),out=[],same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+  while(segs.length){let r=segs.shift(),go=true;while(go&&!same(r[0],r[r.length-1])){go=false;for(let i=0;i<segs.length;i++){const s=segs[i],e=r[r.length-1];if(same(s[0],e)){r=r.concat(s.slice(1))}else if(same(s[s.length-1],e)){r=r.concat(s.slice().reverse().slice(1))}else continue;segs.splice(i,1);go=true;break}}if(r.length>3)out.push(r)}
+  return out;
+}
+function parseOSM(json,c){
+  const fr=frame(c.lat,c.lon),L=a=>a.map(fr.to),els=json.elements||[];
+  let border=[];const greens=[],haz=[],lines=[];
+  for(const e of els){const t=e.tags||{};
+    if(c.osm&&e.type[0]+e.id===c.osm){border=rings(e).map(L);continue}
+    if(t.golf==='green')for(const r of rings(e))greens.push(r);
+    else if(t.golf==='bunker')for(const r of rings(e))haz.push({t:'b',r});
+    else if(/water_hazard$/.test(t.golf||'')||(!t.golf&&t.natural==='water'))for(const r of rings(e))haz.push({t:'w',r});
+    else if(t.golf==='hole'&&e.type==='way'&&e.geometry&&e.geometry.length>1)lines.push({p:latlon(e.geometry),ref:parseInt(t.ref||t.name,10)||0,par:Math.min(6,Math.max(3,parseInt(t.par,10)||0))*(t.par?1:0)})}
+  const inside=p=>!border.length||border.some(b=>inRing(p,b)||ringDist(p,b)<25);
+  const gs=greens.map(r=>({r,l:L(r)})).map(g=>({...g,c:centroid(g.l)})).filter(g=>inside(g.c));
+  const hs=haz.filter(h=>{const l=L(h.r);return inside(centroid(l))||l.some(inside)});
+  const near=p=>{let b=-1,m=1e9;gs.forEach((g,i)=>{const d=inRing(p,g.l)?0:ringDist(p,g.l);if(d<m){m=d;b=i}});return[b,m]};
+  let holes=[];
+  for(const l of lines){let q=L(l.p);const mid=q[Math.floor(q.length/2)];if(!inside(mid)&&!inside(q[q.length-1]))continue;
+    const a=near(q[0]),b=near(q[q.length-1]);if(b[1]>40&&a[1]<25){l.p.reverse();q=L(l.p)}
+    const e=near(q[q.length-1]);const len=q.slice(1).reduce((s,p,i)=>s+dist(q[i],p),0);
+    holes.push({n:l.ref,par:l.par||(len<230?3:len<430?4:5),path:l.p,q,g:e[1]<40?e[0]:-1})}
+  const used=new Set(holes.map(h=>h.g));
+  for(const h of holes){h.gs=h.g<0?[]:[h.g];if(h.g>=0)gs.forEach((g,i)=>{if(!used.has(i)&&dist(g.c,gs[h.g].c)<50){const own=holes.filter(o=>o.g>=0).sort((a,b)=>dist(gs[a.g].c,g.c)-dist(gs[b.g].c,g.c))[0];if(own===h)h.gs.push(i)}})}
+  /* 同じ番号が重なる場合（27/36ホールや隣のコース）は、近いホール同士をつないで組に分ける */
+  const byN={};for(const h of holes)(byN[h.n]=byN[h.n]||[]).push(h);
+  const dup=Object.keys(byN).some(n=>+n>0&&byN[n].length>1),home=c.house?fr.to(c.house):{x:0,y:0};
+  if(dup){const ed=[];for(const h of holes)if(h.n>0&&h.n!==9)for(const k of byN[h.n+1]||[])ed.push([dist(h.q[h.q.length-1],k.q[0]),h,k]);
+    ed.sort((a,b)=>a[0]-b[0]);for(const[,a,b]of ed)if(!a.nx&&!b.pv){a.nx=b;b.pv=a}
+    let ch=holes.filter(h=>h.n>0&&!h.pv).map(h=>{const l=[];for(let k=h;k;k=k.nx)l.push(k);return{l,d:dist(l[0].q[0],home)+dist(l[l.length-1].q[l[l.length-1].q.length-1],home)}}).sort((a,b)=>a.d-b.d);
+    if(c.pick==='near18'){const o=ch.find(x=>x.l[0].n===1&&x.l.length>=8),i=ch.find(x=>x.l[0].n===10);if(o&&i){ch=[o,i];o.name='OUT';i.name='IN'}}
+    holes=[];ch.forEach((x,i)=>{const nm=x.name||String.fromCharCode(65+i);for(const h of x.l){h.grp=c.pick&&x.name?'':nm;holes.push(h)}})
+  }else holes=holes.filter(h=>h.n>0).sort((a,b)=>a.n-b.n);
+  return{holes:holes.map(h=>({k:(h.grp||'')+h.n,n:h.n,grp:h.grp||'',par:h.par,path:h.path,gs:h.gs,gi:0})),greens:gs.map(g=>({r:g.r})),haz:hs};
+}
+function osmQuery(c){const b=c.bbox.join(','),g='["golf"~"^(hole|green|bunker|water_hazard|lateral_water_hazard)$"]',o=c.osm?(c.osm[0]==='r'?'relation':'way')+'('+c.osm.slice(1)+');':'';
+  return'[out:json][timeout:25];('+o+'way'+g+'('+b+');relation'+g+'('+b+');way["natural"="water"]('+b+');relation["natural"="water"]('+b+'););out geom;'}
+
+/* ---- クラブのおすすめ ---- */
+function shots(clubs){const o=[];for(const c of clubs)for(const s of c.shots){const ca=+s.carry||0;if(ca>0)o.push({c,s,carry:ca,run:+s.run||0,total:ca+(+s.run||0),name:c.name+' '+s.sw})}return o}
+function suggest(clubs,yd,n=3){return shots(clubs).map(s=>({...s,diff:s.total-yd})).sort((a,b)=>Math.abs(a.diff)-Math.abs(b.diff)||b.diff-a.diff).slice(0,n)}
+
+const api={YD,G,frame,dist,lerp,unit,centroid,inRing,ringDist,circle,frontBack,hazardSpan,pathPoint,tileX,tileY,tileLon,tileLat,decodePNG,demHeights,DEMS,Dem,stimpMu,roll,solvePutt,landing,parseOSM,osmQuery,shots,suggest,segDist};
+if(typeof module!=='undefined')module.exports=api;else root.Core=api;
+})(this);
+</script>
+<script>
+(function(){
+'use strict';
+const C=Core,YD=C.YD,$=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const y=m=>Math.round(m*YD),KEY='golf-navi-v1',uid=()=>Math.random().toString(36).slice(2,9);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ---- 最初から入っているコース ---- */
+const PRESET=[
+ {id:'toyota',name:'豊田カントリー倶楽部',area:'愛知県豊田市',lat:35.09462,lon:137.21044,osm:'r7516170',bbox:[35.083,137.196,35.106,137.225],auto:1},
+ {id:'teiho',name:'貞宝カントリークラブ',area:'愛知県豊田市',lat:35.11153,lon:137.12996,osm:'r7487625',bbox:[35.099,137.114,35.124,137.146],auto:1},
+ {id:'royal',name:'ロイヤルカントリークラブ',area:'愛知県豊田市（下山）',lat:35.05868,lon:137.32073,osm:'r7624242',bbox:[35.044,137.300,35.073,137.341],auto:0},
+ {id:'kakinokidai',name:'市原ゴルフクラブ 柿の木台コース',area:'千葉県市原市',lat:35.42049,lon:140.15028,osm:'w560844375',bbox:[35.406,140.132,35.435,140.169],house:[35.42226,140.1485],pick:'near18',auto:1}];
+const CLUBS=['1W','3W','5W','7W','3U','4U','5U','6U','3I','4I','5I','6I','7I','8I','9I','PW','46°','48°','50°','52°','54°','56°','58°','60°'];
+const SWINGS=['フル','3時9時','8時4時','7時5時','転がし'];
+const FEATS=[['slope','グリーンの傾斜','色と矢印で表示'],['reco','おすすめの打ち方と落とし所','クラブに入れた飛距離とコツから提案'],['putt','パットの曲がりと強さ','グリーンに乗ったら表示'],['haz','バンカー・池までの距離','手前と、越えるのに必要な距離'],['elev','高低差を足した距離','打ち上げ・打ち下ろしを反映'],['meas','飛距離の計測','実際の飛距離をクラブに記録'],['score','スコア','打数とパット数を記録'],['wake','画面を消さない','ナビ中だけ。電池は減りやすくなる']];
+
+/* ---- 保存 ---- */
+const blank=()=>({v:1,feats:{slope:1,reco:1,putt:1,haz:1,elev:1,meas:1,score:1,wake:0},stimp:9,clubs:[],courses:{},cur:null,round:null,rounds:[],pins:{}});
+let S=blank();
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v===1)S={...blank(),...j,feats:{...blank().feats,...j.feats}}}catch(e){}
+let warned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast('保存できなかった。設定からバックアップを取ってね')}}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+function sheet(h){const s=$('#sheet');if(h==null){s.classList.remove('on');return}s.firstElementChild.innerHTML=h;s.classList.add('on');s.firstElementChild.scrollTop=0}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')sheet(null)});
+
+/* ---- 今の状態 ---- */
+let tab=S.cur?'nav':'nav',co=null,fr=null,H=null,hole=null,ring=null,line=null,gps=null,man=null,pin=null,aim=null,mark=null,gview=false,ed=null,over=null,field=null,elev=null,watch=null,gpsErr='',results=null,busy='';
+const dem=new C.Dem(async(d,x,y)=>{const r=await fetch(`https://cyberjapandata.gsi.go.jp/xyz/${d.id}/${d.z}/${x}/${y}.png`);if(r.status===404||r.status===403)throw{gone:true};if(!r.ok)throw 0;return C.demHeights(await C.decodePNG(await r.arrayBuffer()))});
+
+function openCourse(id){
+  co=S.courses[id];if(!co)return;fr=C.frame(co.lat,co.lon);
+  H=co.holes;S.cur={id,k:S.cur&&S.cur.id===id?S.cur.k:null};
+  co._h=co.haz.map(h=>({t:h.t,r:h.r.map(fr.to)}));man=null;aim=null;mark=null;ed=null;
+  startGPS();const k=H.find(h=>h.k===S.cur.k)||nearHole()||H[0];tab='nav';
+  if(k)setHole(k);else startEdit(1);save();
+}
+const greenRing=g=>g.r?g.r.map(fr.to):C.circle(fr.to(g.c),g.rad||11);
+function setHole(h){hole=h;S.cur.k=h.k;const g=co.greens[h.gs[h.gi]];ring=g?greenRing(g):null;line=h.path?h.path.map(fr.to):null;
+  const pk=co.id+':'+h.k+':'+h.gi,sp=S.pins[pk];pin=ring?(sp&&sp.d===today()?fr.to(sp.p):C.centroid(ring)):null;
+  if(line&&ring)line=[...line.slice(0,-1),C.centroid(ring)];
+  man=null;aim=null;over=null;field=null;elev=null;gview=false;view.auto=true;loadField();save();render()}
+function savePin(){S.pins[co.id+':'+hole.k+':'+hole.gi]={d:today(),p:fr.from(pin)};for(const k in S.pins)if(S.pins[k].d!==today())delete S.pins[k];save()}
+async function loadField(){if(!ring)return;const r=ring;try{const f=await dem.field(fr,r);if(r===ring){field=f||{none:1};heat=null;panel();draw()}}catch(e){}}
+function nearHole(){if(!gps||!H)return null;const p=fr.to(gps.ll);if(Math.hypot(p.x,p.y)>2500)return null;let b=null,m=1e9;for(const h of H){const l=(h.path||[]).map(fr.to);const g=co.greens[h.gs[0]];if(!l.length&&g)l.push(C.centroid(greenRing(g)));if(l.length===1)l.push(l[0]);for(let i=1;i<l.length;i++){const d=C.segDist(p,l[i-1],l[i]);if(d<m){m=d;b=h}}}return m<200?b:null}
+
+/* ---- 現在地 ---- */
+function startGPS(){if(watch!=null||!navigator.geolocation)return;
+  watch=navigator.geolocation.watchPosition(p=>{gpsErr='';gps={ll:[p.coords.latitude,p.coords.longitude],acc:p.coords.accuracy,t:Date.now()};
+    if(fr&&man&&man.g){const q=fr.to(gps.ll);if(C.dist(q,man.g)>15&&gps.acc<25){man=null;toast('動いたのでGPSの位置に戻したよ')}}
+    else if(fr&&man&&!man.g&&onCourse())man.g=fr.to(gps.ll);
+    refresh()},e=>{gpsErr=e.code===1?'位置情報がオフ':'電波を探し中';if(e.code===1){navigator.geolocation.clearWatch(watch);watch=null}refresh()},{enableHighAccuracy:true,maximumAge:2000,timeout:20000})}
+const onCourse=()=>{if(!gps||!fr)return false;const p=fr.to(gps.ll);return Math.hypot(p.x,p.y)<2500};
+function me(){if(man)return man.p;if(onCourse())return fr.to(gps.ll);if(line)return line[0];if(pin)return{x:pin.x,y:pin.y-137};return{x:0,y:0}}
+function gpsLabel(){if(man)return['man','指で調整中<br>タップでGPSに戻す'];if(onCourse())return[gps.acc>20?'bad':'ok','GPS 誤差 約'+Math.round(gps.acc*YD)+'y'];return['',gps?'お試し中（コースの外）':(gpsErr||'GPSを確認中')+'（仮の位置）']}
+let wl=null;async function wake(){try{if(S.feats.wake&&tab==='nav'&&hole&&!document.hidden){if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}else if(wl){wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{wake();if(!document.hidden)refresh()});
+
+/* ---- 高低差 ---- */
+let eT=0,eK='';
+function loadElev(){if(!S.feats.elev||!pin)return;const a=me(),t=aim||pin,k=[a.x,a.y,t.x,t.y].map(v=>Math.round(v/2)).join();if(k===eK&&elev)return;eK=k;const n=++eT;
+  dem.heights([fr.from(a),fr.from(t)]).then(r=>{if(n!==eT)return;elev=r?{dh:r.h[1]-r.h[0],name:r.d.name}:null;panel();draw()}).catch(()=>{})}
+let rq=0;function refresh(){if(tab!=='nav'||!hole||ed)return;if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(view.auto)fit();loadElev();panel();draw()})}
+
+/* ---- 計算のまとめ ---- */
+function calc(){
+  const a=me(),t=aim||pin,D=C.dist(a,t),dh=S.feats.elev&&elev?elev.dh:0,play=D*YD+dh*YD,on=ring&&C.inRing(a,ring),edge=ring?C.ringDist(a,ring):99;
+  const o={a,t,D,dh,play,on,edge,fb:ring?C.frontBack(a,ring):null,mode:'full'};
+  if(!aim&&on)o.mode='putt';else if(!aim&&D*YD<=50)o.mode='chip';
+  const mu=C.stimpMu(S.stimp),grad=over?(()=>{const u=C.unit(a,pin),r={x:u.y,y:-u.x},g={x:u.x*over.al+r.x*over.cr,y:u.y*over.al+r.y*over.cr};return()=>g})():field&&field.at?(x,z)=>field.at(x,z):null;
+  if(o.mode==='putt'&&S.feats.putt&&grad)o.putt=C.solvePutt(a,pin,mu,grad);
+  if(o.mode==='chip'&&S.feats.reco&&ring){const u=C.unit(a,pin),fr0=o.fb?Math.min(o.fb.front,D):0;let s=0;if(grad)for(let i=0;i<8;i++){const p=C.lerp(a,pin,1-(i+.5)/8*Math.min(1,(D-fr0)/D)),g=grad(p.x,p.y);s+=(g.x*u.x+g.y*u.y)/8}
+    const bunk=co._h.some(h=>{for(let i=1;i<20;i++)if(C.inRing(C.lerp(a,pin,i/20),h.r))return true});
+    o.slope=s;o.bunk=bunk;o.chips=[['転がす',.33,'9I・PWでパターみたいに'],['ピッチ&ラン',.5,'PW・50°くらい'],['上げる',.72,'56°・58°くらい']].map(([n,c,cl])=>{const L=C.landing(D,c,s,mu),p=C.lerp(a,pin,Math.min(.97,L/D));return{n,c,cl,L,p,ok:C.inRing(p,ring)&&C.ringDist(p,ring)>1.2&&(!bunk||c>.6)}});
+    o.best=o.chips.find(c=>c.ok)||o.chips[2]}
+  if(S.feats.reco&&o.mode!=='putt'){o.sg=C.suggest(S.clubs,o.mode==='chip'?D*YD:play);
+    const all=C.shots(S.clubs),mx=all.length?all.reduce((m,s)=>s.total>m.total?s:m):null;
+    if(mx&&play>mx.total+12&&!aim&&line){const water=co._h.filter(h=>h.t==='w'),at=s=>C.pathPoint(a,line,s.total/YD)||C.lerp(a,t,s.total/YD/D),wet=p=>water.some(h=>C.inRing(p,h.r)||C.ringDist(p,h.r)<9);
+      const l=all.slice().sort((x,z)=>z.total-x.total).filter(s=>s.total>=mx.total*.6),pk=l.find(s=>!wet(at(s)));o.lay=pk||mx;o.layP=at(o.lay);o.left=C.dist(o.layP,pin);o.wet=!pk?'どれで打っても池が近い。':pk!==mx?mx.name+'だと池に入りやすいから刻む。':''}}
+  return o;
+}
+
+/* ---- 地図 ---- */
+const view={x:0,y:0,s:1,b:0,auto:true};let W=1,Ht=1,dpr=1,cv=null,cx=null,heat=null;
+const tiles=new Map();
+function tile(z,x,Y){const k=z+'/'+x+'/'+Y;let t=tiles.get(k);if(!t){const i=new Image();i.crossOrigin='anonymous';t={i,ok:0};tiles.set(k,t);i.onload=()=>{t.ok=1;draw()};i.onerror=()=>{t.bad=1;setTimeout(()=>tiles.delete(k),15000)};i.src=`https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${Y}.jpg`;if(tiles.size>500)for(const q of tiles.keys()){tiles.delete(q);if(tiles.size<400)break}}return t}
+const toS=p=>{const c=Math.cos(view.b),s=Math.sin(view.b),dx=p.x-view.x,dy=p.y-view.y;return{x:W/2+view.s*(dx*c-dy*s),y:Ht/2-view.s*(dx*s+dy*c)}};
+const toW=q=>{const c=Math.cos(view.b),s=Math.sin(view.b),r=(q.x-W/2)/view.s,u=-(q.y-Ht/2)/view.s;return{x:view.x+r*c+u*s,y:view.y-r*s+u*c}};
+function fitPts(pts,b,pad){const c=Math.cos(b),s=Math.sin(b);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of pts){const r=p.x*c-p.y*s,u=p.x*s+p.y*c;x0=Math.min(x0,r);x1=Math.max(x1,r);y0=Math.min(y0,u);y1=Math.max(y1,u)}
+  const[t,rt,bt,l]=pad;view.b=b;view.s=Math.min((W-l-rt)/Math.max(8,x1-x0),(Ht-t-bt)/Math.max(8,y1-y0),40);
+  const r=(x0+x1)/2-((l-rt)/2)/view.s,u=(y0+y1)/2+((t-bt)/2)/view.s;view.x=r*c+u*s;view.y=-r*s+u*c}
+function fit(){if(ed){const pts=[];co.greens.forEach(g=>pts.push(C.centroid(greenRing(g))));if(pts.length<9){const b=co.bbox;pts.push(fr.to([b[0]+.005,b[1]+.006]),fr.to([b[2]-.005,b[3]-.006]))}fitPts(pts,0,[40,40,40,40]);if(W>10)view.auto=false;return}
+  if(!hole)return;const a=me(),t=aim||pin||{x:0,y:0},far=C.dist(a,t);
+  const u=C.unit(far>2?a:{x:t.x,y:t.y-1},t),b=Math.atan2(u.x,u.y);
+  if(ring&&(gview||C.inRing(a,ring))){const pts=[...ring];if(C.dist(a,pin)<45)pts.push(a);fitPts(pts,b,[40,70,54,70])}
+  else fitPts([a,t,...(ring&&!aim?ring:[]),...(line&&!onCourse()&&!man?line:[])],b,[52,76,66,34])}
+function size(){cv=$('#cv');if(!cv)return;const r=cv.parentElement.getBoundingClientRect();if(!r.width)return;const nW=r.width,nH=r.height,d=Math.min(3,devicePixelRatio||1);if(nW!==W||nH!==Ht||d!==dpr||cv.width!==Math.round(nW*d)){W=nW;Ht=nH;dpr=d;cv.width=Math.round(W*d);cv.height=Math.round(Ht*d);if(view.auto)fit()}cx=cv.getContext('2d')}
+let dq=0;function draw(){if(!dq)dq=requestAnimationFrame(()=>{dq=0;paint()})}
+function poly(r){cx.beginPath();r.forEach((p,i)=>{const q=toS(p);i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)});cx.closePath()}
+function tag(x,Y,s,bg,fg){cx.font='700 13px -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif';const w=cx.measureText(s).width+12;x=Math.max(w/2+4,Math.min(W-w/2-4,x));cx.fillStyle=bg;cx.beginPath();cx.roundRect?cx.roundRect(x-w/2,Y-11,w,22,6):cx.rect(x-w/2,Y-11,w,22);cx.fill();cx.fillStyle=fg;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(s,x,Y+.5);return[x-w/2,Y-11,w,22]}
+const RAMP=[[.01,'#2f9fd0'],[.02,'#55b867'],[.03,'#ffdc3a'],[.05,'#ff9130'],[9,'#e0322f']];
+function paint(){
+  if(!$('#cv')||!fr)return;size();if(!cx)return;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#4d6650';cx.fillRect(0,0,W,Ht);
+  const mpp=156543.034*Math.cos(co.lat*Math.PI/180),z=Math.max(13,Math.min(18,Math.ceil(Math.log2(mpp*view.s*Math.min(dpr,2)*.8)))),cs=[{x:0,y:0},{x:W,y:0},{x:0,y:Ht},{x:W,y:Ht}].map(q=>fr.from(toW(q)));
+  const la=cs.map(p=>p[0]),lo=cs.map(p=>p[1]),cb=Math.cos(view.b),sb=Math.sin(view.b);
+  for(const Z of[...new Set([Math.max(13,z-3),z-1,z])]){const x0=Math.floor(C.tileX(Math.min(...lo),Z)),x1=Math.floor(C.tileX(Math.max(...lo),Z)),y0=Math.floor(C.tileY(Math.max(...la),Z)),y1=Math.floor(C.tileY(Math.min(...la),Z));if((x1-x0+1)*(y1-y0+1)>120)continue;
+    for(let X=x0;X<=x1;X++)for(let Y=y0;Y<=y1;Y++){const t=Z===z-1?tiles.get(Z+'/'+X+'/'+Y):tile(Z,X,Y);if(!t||!t.ok)continue;
+      const a=fr.to([C.tileLat(Y,Z),C.tileLon(X,Z)]),b=fr.to([C.tileLat(Y+1,Z),C.tileLon(X+1,Z)]),q=toS(a),w=(b.x-a.x)*view.s,h=(a.y-b.y)*view.s;
+      cx.save();cx.translate(q.x,q.y);cx.rotate(view.b);cx.drawImage(t.i,0,0,w+.6,h+.6);cx.restore()}}
+  if(ed)return paintEdit();if(!hole)return;
+  const o=calc(),boxes=[];
+  if(S.feats.haz)for(const h of co._h){poly(h.r);cx.strokeStyle=h.t==='b'?'#fff3c4':'#7cc7ff';cx.lineWidth=1.5;cx.stroke()}
+  if(ring){if(S.feats.slope&&field&&field.at&&view.s>3.2)paintSlope();poly(ring);cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()}
+  const A=toS(o.a),T=toS(o.t),P=pin&&toS(pin);
+  const seg=(p,q,c,w,dash)=>{cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.setLineDash(dash||[]);cx.strokeStyle='rgba(0,0,0,.45)';cx.lineWidth=w+2;cx.stroke();cx.strokeStyle=c;cx.lineWidth=w;cx.stroke();cx.setLineDash([])};
+  if(o.lay){const L=toS(o.layP);seg(A,L,'#fff',2.5);seg(L,P,'#fff',2,[6,6]);dot(L,'#ffd21f');boxes.push(tag(L.x+44,L.y,'残り'+y(o.left),'#ffd21f','#111'))}
+  else if(o.putt){cx.beginPath();const pp=o.putt.path;pp.forEach((p,i)=>{if(i%4&&i<pp.length-1)return;const q=toS(p);i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y)});cx.strokeStyle='rgba(0,0,0,.5)';cx.lineWidth=6;cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=3;cx.stroke();
+    const u=C.unit(o.a,pin),r={x:u.y,y:-u.x},m={x:pin.x+r.x*o.putt.aim,y:pin.y+r.y*o.putt.aim},q=toS(m);if(Math.abs(o.putt.aim)>.06){seg(A,q,'#ffd21f',1.5,[5,5]);dot(q,'#ffd21f')}}
+  else if(o.best){const L=toS(o.best.p);seg(A,L,'#fff',2.5);seg(L,P,'#ffd21f',2.5,[4,5]);dot(L,'#ffd21f');boxes.push(tag(L.x-46,L.y,'落とす','#ffd21f','#111'))}
+  else{seg(A,T,'#fff',2.5);if(aim)seg(T,P,'#fff',2,[6,6])}
+  if(aim){cx.beginPath();cx.arc(T.x,T.y,15,0,7);cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,.5)';cx.stroke();cx.lineWidth=3;cx.strokeStyle='#ffd21f';cx.stroke();dot(T,'#ffd21f',3);boxes.push(tag(T.x+50,T.y-20,'ここまで'+y(o.D),'#ffd21f','#111'));const m=C.lerp(aim,pin,.5),q=toS(m);boxes.push(tag(q.x+36,q.y,'残り'+y(C.dist(aim,pin)),'#fff','#111'))}
+  if(S.feats.haz&&o.mode!=='putt'){co._h.map(h=>({h,s:C.hazardSpan(o.a,o.lay?o.layP:o.t,h.r)})).filter(v=>v.s&&v.s.near>6).sort((a,b)=>a.s.near-b.s.near).slice(0,7).forEach(({h,s})=>{const c=toS(C.centroid(h.r)),tx=(h.t==='b'?'バンカー':'池')+y(s.near)+'–'+y(s.far);for(const dy of[0,-24,24,48,-48]){const x=c.x,Y=c.y+dy;if(Y<14||Y>Ht-14||x<0||x>W)continue;if(boxes.some(b=>Math.abs(b[0]+b[2]/2-x)<b[2]/2+56&&Math.abs(b[1]+11-Y)<23))continue;boxes.push(tag(x,Y,tx,h.t==='b'?'rgba(255,243,196,.95)':'rgba(16,98,208,.92)',h.t==='b'?'#3d3000':'#fff'));break}})}
+  if(mark){const M=toS(mark);dot(M,'#fff',5);tag(M.x,M.y+20,'打った所','rgba(18,36,27,.9)','#fff')}
+  if(P)flag(P);
+  cx.beginPath();cx.moveTo(A.x,A.y+8);cx.lineTo(A.x,A.y+30);cx.strokeStyle='#fff';cx.lineWidth=3;cx.stroke();
+  cx.beginPath();cx.arc(A.x,A.y+40,12,0,7);cx.fillStyle='#fff';cx.fill();cx.strokeStyle='#1062d0';cx.lineWidth=2;cx.beginPath();for(const d of[[0,1],[1,0]]){cx.moveTo(A.x-7*d[0],A.y+40-7*d[1]);cx.lineTo(A.x+7*d[0],A.y+40+7*d[1])}cx.stroke();
+  cx.beginPath();cx.arc(A.x,A.y,10,0,7);cx.fillStyle='#fff';cx.fill();dot(A,'#1062d0',7);
+}
+function dot(p,c,r=6){cx.beginPath();cx.arc(p.x,p.y,r,0,7);cx.fillStyle=c;cx.fill();cx.lineWidth=1.5;cx.strokeStyle='rgba(0,0,0,.6)';cx.stroke()}
+function flag(P){cx.lineCap='round';cx.beginPath();cx.moveTo(P.x,P.y);cx.lineTo(P.x,P.y-38);cx.strokeStyle='#000';cx.lineWidth=5;cx.stroke();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();cx.beginPath();cx.moveTo(P.x,P.y-39);cx.lineTo(P.x+24,P.y-31);cx.lineTo(P.x,P.y-22);cx.closePath();cx.fillStyle='#d9331f';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();dot(P,'#fff',3.5);cx.lineCap='butt'}
+function paintSlope(){
+  if(!heat||heat.f!==field){const s=4,c=document.createElement('canvas');c.width=field.nx*s;c.height=field.ny*s;const g=c.getContext('2d');for(let j=0;j<c.height;j+=2)for(let i=0;i<c.width;i+=2){const v=field.at(field.x0+(i+1)/s,field.y0+field.ny-(j+1)/s),m=Math.hypot(v.x,v.y);g.fillStyle=RAMP.find(r=>m<r[0])[1];g.fillRect(i,j,2,2)}heat={f:field,c}}
+  cx.save();poly(ring);cx.clip();const q=toS({x:field.x0,y:field.y0+field.ny});cx.translate(q.x,q.y);cx.rotate(view.b);cx.globalAlpha=.62;cx.drawImage(heat.c,0,0,field.nx*view.s,field.ny*view.s);cx.restore();
+  const st=Math.max(3,30/view.s),c=C.centroid(ring);cx.strokeStyle='#0c1a12';cx.fillStyle='#0c1a12';cx.lineWidth=1.8;
+  for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){const p={x:c.x+i*st,y:c.y+j*st};if(!C.inRing(p,ring)||C.ringDist(p,ring)<1)continue;const v=field.at(p.x,p.y),m=Math.hypot(v.x,v.y);if(m<.006)continue;const L=Math.min(24,8+m*330)/view.s/2,d={x:-v.x/m,y:-v.y/m},a=toS({x:p.x-d.x*L,y:p.y-d.y*L}),b=toS({x:p.x+d.x*L,y:p.y+d.y*L}),t=Math.atan2(b.y-a.y,b.x-a.x);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke();cx.beginPath();cx.moveTo(b.x+2*Math.cos(t),b.y+2*Math.sin(t));cx.lineTo(b.x-6*Math.cos(t-.5),b.y-6*Math.sin(t-.5));cx.lineTo(b.x-6*Math.cos(t+.5),b.y-6*Math.sin(t+.5));cx.fill()}
+}
+function paintEdit(){
+  const mine=new Map();for(const h of H)h.gs.forEach(g=>mine.set(g,h));
+  co.greens.forEach((g,i)=>{const r=greenRing(g),h=mine.get(i),now=h&&h.n===ed.n;poly(r);cx.fillStyle=now?'rgba(255,210,31,.6)':h?'rgba(255,255,255,.55)':'rgba(255,255,255,.2)';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();const c=toS(C.centroid(r));if(h)tag(c.x,c.y-18,h.k,now?'#ffd21f':'#fff','#111')});
+  for(const h of H)if(h.path){const a=toS(fr.to(h.path[0])),now=h.n===ed.n;const g=co.greens[h.gs[0]];if(g){const b=toS(C.centroid(greenRing(g)));cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.strokeStyle=now?'#ffd21f':'rgba(255,255,255,.7)';cx.lineWidth=2;cx.stroke()}dot(a,now?'#ffd21f':'#fff',5)}
+}
+
+/* 指の操作 */
+const ptr=new Map();let grab=null,moved=0,pinch=null;
+function bindMap(){const m=$('#map');m.onpointerdown=e=>{if(e.target.id!=='cv')return;m.setPointerCapture(e.pointerId);const q=loc(e);ptr.set(e.pointerId,q);
+    if(ptr.size===1){moved=0;grab=null;if(!ed&&hole){const c=[['pin',pin&&toS(pin),0],['pin',pin&&toS(pin),-28],['me',toS(me()),0],['me',toS(me()),40],['aim',aim&&toS(aim),0]].filter(v=>v[1]).map(v=>[v[0],Math.hypot(q.x-v[1].x,q.y-v[1].y-v[2]),v[1]]).sort((a,b)=>a[1]-b[1])[0];if(c&&c[1]<26)grab={k:c[0],dx:c[2].x-q.x,dy:c[2].y-q.y}}}
+    else if(ptr.size===2){const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s,w:toW({x:(a.x+b.x)/2,y:(a.y+b.y)/2})};grab=null;moved=99}};
+  m.onpointermove=e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId),q=loc(e);ptr.set(e.pointerId,q);
+    if(ptr.size===2&&pinch){const[a,b]=[...ptr.values()],mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};view.auto=false;view.s=Math.max(.15,Math.min(60,pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));const n=toW(mid);view.x+=pinch.w.x-n.x;view.y+=pinch.w.y-n.y;draw();back();return}
+    moved+=Math.hypot(q.x-p.x,q.y-p.y);if(moved<6)return;
+    if(grab){const w=toW({x:q.x+grab.dx,y:q.y+grab.dy});view.auto=false;if(grab.k==='me')man={p:w,g:onCourse()?fr.to(gps.ll):null};else if(grab.k==='pin')pin=w;else aim=w;over=null;loadElev();panel();draw();back()}
+    else if(ptr.size===1){const a=toW(p),b=toW(q);view.x+=a.x-b.x;view.y+=a.y-b.y;view.auto=false;draw();back()}};
+  m.onpointerup=m.onpointercancel=e=>{if(!ptr.has(e.pointerId))return;const q=loc(e);ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+    if(grab&&moved>=6){if(grab.k==='pin')savePin()}
+    else if(e.type==='pointerup'&&moved<6&&!ptr.size&&!grab){const w=toW(q);if(ed)editTap(w);else if(hole&&pin&&!C.inRing(me(),ring||[])){aim=aim&&Math.hypot(toS(aim).x-q.x,toS(aim).y-q.y)<30?null:w;elev=null;loadElev();panel();draw();back()}}
+    else if(grab&&grab.k==='aim'&&moved<6){aim=null;elev=null;loadElev();panel();draw();back()}
+    if(!ptr.size)grab=null};
+  m.onwheel=e=>{e.preventDefault();const q=loc(e),w=toW(q);view.s=Math.max(.15,Math.min(60,view.s*Math.exp(-e.deltaY*.0015)));const n=toW(q);view.x+=w.x-n.x;view.y+=w.y-n.y;view.auto=false;draw();back()}}
+const loc=e=>{const r=$('#map').getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+function back(){const b=$('#fitb');if(b)b.textContent=view.auto?(gview?'全体':'グリーン'):'戻す';const c=$('#aimx');if(c)c.style.display=aim?'':'none';const g=$('#gps');if(g){const[k,t]=gpsLabel();g.className=k;g.innerHTML='<i></i>'+t}const l=$('#legend');if(l)l.style.display=S.feats.slope&&field&&field.at&&view.s>3.2?'':'none'}
+
+/* ---- 画面 ---- */
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  const v=$('#view');ptr.clear();wake();
+  if(tab==='nav')co&&(hole||ed)?renderNav(v):renderCourses(v);
+  else if(tab==='clubs')renderClubs(v);else if(tab==='score')renderScore(v);else renderSet(v);
+}
+const chev=d=>`<svg viewBox="0 0 24 24"><path d="${d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>`;
+function renderNav(v){
+  v.innerHTML=`<div id="head"><button class="ar" data-a="prev" aria-label="前のホール">${chev(-1)}</button><button class="hole" data-a="${ed?'x':'holes'}">${ed?`<b>${ed.n}番を登録</b>`:`<b>${esc(hole.k)}番</b> <span>PAR ${hole.par}</span>`}<small>${esc(co.name)}${ed?'':'　▾'}</small></button><button class="ar" data-a="next" aria-label="次のホール">${chev(1)}</button></div>
+  <div id="map"><canvas id="cv"></canvas>${ed?'':`<button id="gps" data-a="gps"></button><div class="mapbtns"><button id="fitb" data-a="fit"></button><button id="aimx" data-a="aimx">狙い解除</button>${hole.gs.length>1?`<button data-a="ab">${hole.gi?'右左':'左右'}G切替</button>`:''}</div><div id="legend">傾斜%<br><span style="background:#e0322f"></span>5〜<br><span style="background:#ff9130"></span>3〜5<br><span style="background:#ffdc3a"></span>2〜3<br><span style="background:#55b867"></span>1〜2<br><span style="background:#2f9fd0"></span>〜1</div>`}
+  <div id="attr"><a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>｜<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div></div><div id="panel"></div>`;
+  const g=$('.mapbtns [data-a=ab]');if(g)g.textContent='別グリーン';
+  bindMap();panel();size();if(view.auto)fit();loadElev();back();draw();new ResizeObserver(()=>{if($('#cv')){size();draw()}}).observe($('#map'));
+}
+let last='';
+function panel(){const p=$('#panel');if(!p)return;const h=ed?editPanel():navPanel();if(h===last&&p.firstChild)return;last=h;const c=p.querySelector('.cards'),sl=c?c.scrollLeft:0,st=p.scrollTop;p.innerHTML=h;const n=p.querySelector('.cards');if(n)n.scrollLeft=sl;p.scrollTop=st;back()}
+const pct=v=>(Math.abs(v)*100).toFixed(1)+'%';
+function navPanel(){
+  if(!pin)return`<p>このホールはグリーンの場所がまだ無い。航空写真をタップして登録してね。</p><button class="btn w" data-a="edit">グリーンを登録</button>`;
+  const o=calc();let h='';
+  if(o.mode==='putt'){
+    const m=o.D,q=o.putt;h=`<div class="dist"><div><div class="lab">カップまで</div><div class="big">${m.toFixed(1)}<small>m</small></div></div><p class="sub" style="margin:0">GPSだとズレるので、自分とピンを指で合わせてね</p></div>`;
+    if(S.feats.putt){if(q){const cm=Math.round(Math.abs(q.aim)*100),cups=Math.abs(q.aim)/.108;
+        h+=`<div class="put"><div>狙い<b>${cm<4?'まっすぐ':(q.aim>0?'右 ':'左 ')+(cm>=100?(cm/100).toFixed(1)+'m':cm+'cm')}</b>${cm<4?'ほぼ曲がらない':cups>9?'カップの横を狙う':'カップ約'+cups.toFixed(1)+'個ぶん'}</div><div>強さ<b>${q.eq.toFixed(1)}m</b>平らな所で打つ距離</div></div>
+        <div class="put"><div class="ad"><span>${q.along>=0?'上り':'下り'}<b>${pct(q.along)}</b></span><span class="step"><button data-a="al" data-v="-1" aria-label="下りにする">−</button><button data-a="al" data-v="1" aria-label="上りにする">＋</button></span></div><div class="ad"><span>${Math.abs(q.cross)<.0005?'横の傾き':q.cross>0?'右が高い':'左が高い'}<b>${pct(q.cross)}</b></span><span class="step"><button data-a="cr" data-v="-1" aria-label="左を高くする">左</button><button data-a="cr" data-v="1" aria-label="右を高くする">右</button></span></div></div>
+        <p class="sub" style="margin:8px 0 0">${q.runaway||!q.ok?'傾斜がきつくて、この計算はあまり当てにならない。':''}${over?'傾斜は手で入れた値。<button class="txt" data-a="auto" style="color:var(--me)">自動に戻す</button>':'傾斜は'+(field&&field.d?field.d.name:'')+'からの目安。足で感じた傾きに＋−で直すと正確になるよ'}</p>`}
+      else if(field&&field.none)h+=`<div class="act"><button data-a="al" data-v="0">傾斜データが無い場所。手で傾きを入れる</button></div>`;
+      else h+='<p class="sub">'+(o.D<.3?'カップのすぐそば':'傾斜データを読み込み中…')+'</p>'}
+  }else{
+    const pl=S.feats.elev&&elev,d=Math.round(o.dh*10)/10;
+    h=`<div class="dist"><div><div class="lab">${aim?'狙った所まで':'ピンまで'}</div><div class="big">${y(o.D)}<small>y</small></div></div><div>${pl?`<div class="lab" style="margin-bottom:5px;font-size:14px;color:var(--ink)">${Math.abs(d)<.5?'ほぼ平ら':(d>0?'打ち上げ ':'打ち下ろし ')+Math.abs(d).toFixed(0)+'m → <b style="font-size:19px">'+Math.round(o.play)+'y</b>のつもり'}</div>`:''}${o.fb?`<div class="fb"><div>手前<b>${y(o.fb.front)}</b></div><div>真ん中<b>${y(o.fb.mid)}</b></div><div>奥<b>${y(o.fb.back)}</b></div></div>`:''}</div></div>`;
+    if(S.feats.reco){const cs=[];
+      if(o.mode==='chip'&&o.chips){const b=o.best;cs.push(`<div class="card top"><div class="r"><b>${b.n}</b><span>${b.cl}</span></div><div class="m">${y(b.L)}y先に落として、残り${y(o.D-b.L)}y転がす。${Math.abs(o.slope)>.01?(o.slope>0?'上り':'下り')+pct(o.slope)+'ぶんは計算済み。':''}${o.bunk?'間にバンカーあり、上げて越える。':''}</div></div>`);
+        for(const c of o.chips)if(c!==b)cs.push(`<div class="card"><div class="r"><b>${c.n}</b><span>${c.cl}</span></div><div class="m">${y(c.L)}y先に落とす${c.ok?'':'（落とし所がグリーンの外）'}</div></div>`)}
+      if(o.lay)cs.push(`<div class="card top"><div class="r"><b>${esc(o.lay.name)}</b><span>${o.lay.total}y</span></div><div class="m">${esc(o.wet)}打ったら残り約${y(o.left)}y${o.lay.s.memo?'\n'+esc(o.lay.s.memo):''}</div></div>`);
+      else(o.sg||[]).filter(s=>Math.abs(s.diff)<=(o.mode==='chip'?8:25)).forEach((s,i)=>{const d=Math.round(s.diff);cs.push(`<div class="card ${i||o.mode==='chip'?'':'top'}"><div class="r"><b>${esc(s.name)}</b><span>${s.total}y（${d===0?'ぴったり':d>0?d+'y大きい':-d+'y足りない'}）</span></div>${s.s.memo?`<div class="m">${esc(s.s.memo)}</div>`:''}</div>`)});
+      if(!C.shots(S.clubs).length)cs.push(`<button class="card solo" data-a="toclubs"><b>クラブの飛距離を入れる</b><div class="m">入れておくと、ここにおすすめの打ち方とコツが出るよ</div></button>`);
+      else if(!cs.length)cs.push(`<div class="card solo">この距離に近い打ち方が登録に無い。クラブに足しておくと、ここに出るよ</div>`);
+      h+=`<div class="cards">${cs.join('')}</div>`}
+  }
+  const a=[];if(S.feats.meas&&o.mode!=='putt')a.push(mark?`<button data-a="meas">打った所から ${y(C.dist(mark,o.a))}y<br>記録する</button>`:`<button data-a="mark">ここから打つ（計測）</button>`);
+  if(S.feats.score){const r=S.round&&S.round.c===co.id&&S.round.s[hole.k];a.push(`<button data-a="sc">スコア${r&&r.s?' '+r.s+'（パット'+(r.p||0)+'）':'を入れる'}</button>`)}
+  return h+(a.length?`<div class="act">${a.join('')}</div>`:'');
+}
+
+/* ---- コースの登録 ---- */
+function startEdit(n){ed={n,step:'g'};hole=hole||null;view.auto=true;tab='nav';last='';render()}
+function edHole(){return H.find(h=>h.k===String(ed.n))}
+function editPanel(){const h=edHole(),g=h&&h.gs.length?co.greens[h.gs[0]]:null,cnt=H.filter(x=>x.gs.length).length;
+  return`<p style="margin-bottom:6px"><b>${ed.step==='g'?`${ed.n}番グリーンの真ん中をタップ`:`${ed.n}番のティーをタップ（無しでもOK）`}</b><br><span class="sub">2本指で拡大。登録済み ${cnt}ホール</span></p>
+  <div class="row"><div class="chips" style="margin:0;flex:1">${[3,4,5].map(p=>`<button data-a="epar" data-v="${p}" class="${(h?h.par:ed.par||4)===p?'on':''}">PAR ${p}</button>`).join('')}</div></div>
+  ${g&&g.c?`<label class="sub">グリーンの大きさ <input type="range" id="erad" min="6" max="22" step="1" value="${g.rad||11}"></label>`:''}
+  <div class="act"><button data-a="estep">${ed.step==='g'?'ティーを直す':'グリーンを直す'}</button><button data-a="enext">次のホール</button><button data-a="edone" style="background:var(--green);color:#fff;box-shadow:none">完了</button></div>`}
+function editTap(w){let h=edHole();if(!h){h={k:String(ed.n),n:ed.n,grp:'',par:ed.par||4,path:null,gs:[],gi:0};H.push(h);H.sort((a,b)=>a.grp<b.grp?-1:a.grp>b.grp?1:a.n-b.n)}
+  if(ed.step==='g'){let i=co.greens.findIndex(g=>g.r&&C.inRing(w,greenRing(g)));if(i<0){const g={c:fr.from(w),rad:11},o=h.gs[0];if(o!=null&&co.greens[o]&&co.greens[o].c){co.greens[o]=g;i=o}else{co.greens.push(g);i=co.greens.length-1}}
+    for(const x of H)if(x!==h)x.gs=x.gs.filter(q=>q!==i);h.gs=[i];h.gi=0;if(h.path)h.path=[h.path[0],fr.from(C.centroid(greenRing(co.greens[i])))];ed.step='t'}
+  else{const g=co.greens[h.gs[0]];if(!g){ed.step='g';last='';panel();return}h.path=[fr.from(w),fr.from(C.centroid(greenRing(g)))];const d=C.dist(w,C.centroid(greenRing(g)))*YD;if(!h.parSet)h.par=d<240?3:d<460?4:5}
+  save();last='';panel();draw()}
+
+/* ---- コース選び ---- */
+function renderCourses(v){const own=Object.values(S.courses).filter(c=>!PRESET.some(p=>p.id===c.id));
+  const item=(c,sub)=>`<button class="course" data-a="go" data-id="${esc(c.id)}"><div><b>${esc(c.name)}</b><span>${sub}</span></div>${chev(1).replace('<svg','<svg width="20" height="20"')}</button>`;
+  const st=c=>{const s=S.courses[c.id];return s?`${s.holes.filter(h=>h.gs.length).length}ホール 登録済み`:c.auto?'タップで自動読み込み':'グリーンはタップして登録'};
+  v.innerHTML=`<div class="page"><h1>今日のコース</h1>${busy?`<p class="list" style="padding:14px">${esc(busy)}</p>`:''}
+  <div class="list">${PRESET.map(c=>item(c,esc(c.area)+'・'+st(c))).join('')}${own.map(c=>item(c,st(c))).join('')}</div>
+  <h2>ほかのコースを探す</h2><form id="find" class="row"><input type="search" id="q" placeholder="ゴルフ場の名前" autocomplete="off" enterkeyhint="search"><button class="btn">検索</button></form>
+  ${results?`<div class="list" style="margin-top:10px">${results.map((r,i)=>`<button class="course" data-a="pick" data-i="${i}"><div><b>${esc(r.name)}</b><span>${esc(r.area)}</span></div></button>`).join('')||'<p style="padding:14px;margin:0">見つからなかった。正式名称か、名前の一部だけで試してみて。「カントリークラブ」と「カントリー倶楽部」の違いで出ないこともあるよ。</p>'}</div>`:''}
+  <h2>もらったコースを入れる</h2><textarea id="code" rows="2" placeholder="コースコードを貼り付け"></textarea><button class="btn g w" style="margin-top:8px" data-a="import">取り込む</button></div>`;
+  $('#find').onsubmit=e=>{e.preventDefault();find($('#q').value.trim())}}
+async function find(q){if(!q||busy)return;busy='「'+q+'」を検索中…';results=null;render();
+  try{const get=async s=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&countrycodes=jp&accept-language=ja&q='+encodeURIComponent(s));if(!r.ok)throw 0;return r.json()};
+    let l=(await get(q)).filter(r=>r.type==='golf_course');
+    results=l.filter(r=>r.osm_type!=='node').map(r=>({id:'osm'+r.osm_type[0]+r.osm_id,name:r.name||r.display_name.split(',')[0],area:r.display_name.split(',').slice(1).map(s=>s.trim()).filter(s=>s&&!/^\d|日本/.test(s)).slice(-3).reverse().join(' '),lat:+r.lat,lon:+r.lon,osm:r.osm_type[0]+r.osm_id,bbox:[+r.boundingbox[0]-.002,+r.boundingbox[2]-.002,+r.boundingbox[1]+.002,+r.boundingbox[3]+.002],auto:1}))}
+  catch(e){toast('検索できなかった。電波を確認して、少し待ってから試してね')}busy='';render()}
+let lastTry=0;
+async function loadCourse(c){
+  if(S.courses[c.id])return openCourse(c.id);if(busy)return;
+  if(Date.now()-lastTry<15000)return toast('地図サーバーが混まないように、15秒くらい待ってね');
+  lastTry=Date.now();busy=c.name+' を読み込み中…（10〜30秒）';render();let j=null,why='';
+  for(const u of['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter']){
+    try{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),35000);const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(C.osmQuery(c)),signal:ac.signal});clearTimeout(t);
+      if(r.status===429||r.status===504){why='busy';break}
+      if(!r.ok)throw 0;j=await r.json();if(j.remark&&!(j.elements||[]).length){j=null;why='busy';break}break}catch(e){why='net'}}
+  busy='';lastTry=Date.now();
+  if(!j){render();return sheet(`<h2>コースの地図を読み込めなかった</h2><p>${why==='busy'?'無料の地図サーバーが混んでるみたい。数分待ってからもう一度タップしてね。':'電波か地図サーバーの調子が悪いみたい。少し待ってからもう一度タップしてね。'}</p><button class="btn w" data-a="close">閉じる</button><button class="btn g w" style="margin-top:8px" data-a="manual" data-id="${esc(c.id)}">待たずに自分でグリーンを登録</button>`)}
+  const p=C.parseOSM(j,c);put(c,p);const n=p.holes.filter(h=>h.gs.length).length;
+  if(n)toast(n+'ホール読み込んだよ');else sheet(`<h2>グリーンの場所は自分で登録</h2><p>${esc(c.name)}は、無料の地図にホールの情報が入ってなかった。航空写真でグリーンをタップすると登録できる。1回やれば次からは自動で出るよ。</p><button class="btn w" data-a="close">登録を始める</button>`)}
+function put(c,p){S.courses[c.id]={id:c.id,name:c.name,lat:c.lat,lon:c.lon,bbox:c.bbox,holes:p.holes,greens:p.greens,haz:p.haz};if(!p.holes.some(h=>h.gs.length))S.courses[c.id].holes=[];hole=null;openCourse(c.id)}
+const src=id=>PRESET.find(p=>p.id===id)||(results||[]).find(r=>r.id===id)||S.courses[id];
+function shareCode(){const g=[],hs=co.holes.map(h=>({...h,gs:h.gs.map(i=>{g.push(co.greens[i]);return g.length-1})}));const d={id:co.id,name:co.name,lat:co.lat,lon:co.lon,bbox:co.bbox,holes:hs,greens:g,haz:co.haz};return'GOLF1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))))}
+const isLL=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite),isR=r=>Array.isArray(r)&&r.length>2&&r.every(isLL);
+function cleanCourse(d){if(!d||!Number.isFinite(d.lat)||!Number.isFinite(d.lon)||!Array.isArray(d.bbox)||d.bbox.length!==4||!d.bbox.every(Number.isFinite)||!Array.isArray(d.holes)||!Array.isArray(d.greens))throw 0;
+  const greens=d.greens.map(g=>{if(isR(g.r))return{r:g.r};if(isLL(g.c))return{c:g.c,rad:Math.max(5,Math.min(25,+g.rad||11))};throw 0});
+  return{id:String(d.id).slice(0,40).replace(/[^\w-]/g,''),name:String(d.name).slice(0,60),lat:d.lat,lon:d.lon,bbox:d.bbox,greens,holes:d.holes.slice(0,54).map(h=>({k:String(h.k).slice(0,6),n:+h.n||0,grp:String(h.grp||'').slice(0,4),par:Math.max(3,Math.min(6,+h.par||4)),path:Array.isArray(h.path)&&h.path.length>1&&h.path.every(isLL)?h.path:null,gs:(h.gs||[]).filter(i=>Number.isInteger(i)&&greens[i]),gi:0})),haz:(d.haz||[]).filter(h=>isR(h.r)).map(h=>({t:h.t==='w'?'w':'b',r:h.r}))}}
+
+/* ---- クラブ ---- */
+function renderClubs(v){const l=S.clubs;
+  v.innerHTML=`<div class="page"><h1>マイクラブ</h1>${l.length?'':`<p>クラブごとに、振り幅・飛距離・その時のコツを入れておくと、ナビにおすすめとして出るよ。</p><button class="btn w" data-a="set0">よくあるセットをまとめて追加</button><p class="sub" style="margin-top:6px">1W・3W・5U・5I〜PW・50°・56°。飛距離は空なので自分の数字を入れてね</p>`}
+  ${l.map(c=>`<section class="club"><header><b>${esc(c.name)}</b><button class="txt" data-a="cdel" data-c="${c.id}">削除</button></header>${c.shots.map(s=>{const r=s.rec||[],av=r.length?Math.round(r.reduce((a,b)=>a+b,0)/r.length):0;return`<div class="shot"><div class="n"><label>打ち方<input type="text" data-f="sw" data-c="${c.id}" data-s="${s.id}" value="${esc(s.sw)}" maxlength="12"></label><label>キャリー y<input type="number" inputmode="numeric" data-f="carry" data-c="${c.id}" data-s="${s.id}" value="${esc(s.carry)}"></label><label>転がり y<input type="number" inputmode="numeric" data-f="run" data-c="${c.id}" data-s="${s.id}" value="${esc(s.run)}"></label></div><textarea rows="2" maxlength="200" placeholder="コツ・意識すること" data-f="memo" data-c="${c.id}" data-s="${s.id}" aria-label="コツ・意識すること">${esc(s.memo)}</textarea>${av?`<div class="row" style="justify-content:space-between"><span class="sub">実測の平均 ${av}y（${r.length}回）</span><button class="txt" style="color:var(--me)" data-a="useavg" data-c="${c.id}" data-s="${s.id}">この数字にする</button></div>`:''}${c.shots.length>1?`<button class="txt" data-a="sdel" data-c="${c.id}" data-s="${s.id}">この打ち方を消す</button>`:''}</div>`}).join('')}<button class="btn g w" data-a="sadd" data-c="${c.id}">打ち方を追加（3時9時など）</button></section>`).join('')}
+  <button class="btn ${l.length?'':'g'} w" style="margin-top:8px" data-a="cadd">クラブを追加</button></div>`}
+const mkShot=sw=>({id:uid(),sw,carry:'',run:'',memo:'',rec:[]});
+function addClub(n){if(!n||S.clubs.some(c=>c.name===n))return;S.clubs.push({id:uid(),name:n,shots:[mkShot('フル')]});const ix=c=>{const i=CLUBS.indexOf(c.name);return i<0?99:i};S.clubs.sort((a,b)=>ix(a)-ix(b));save()}
+
+/* ---- スコア ---- */
+function curRound(){if(!S.round||S.round.c!==co.id){if(S.round&&Object.values(S.round.s).some(x=>x.s))S.rounds.unshift(S.round);S.round={id:uid(),d:today(),c:co.id,name:co.name,s:{}}}return S.round}
+function sum(r){let s=0,p=0,par=0,n=0;for(const k in r.s){const x=r.s[k];if(x.s){s+=x.s;p+=x.p||0;par+=x.par;n++}}return{s,p,n,d:s-par}}
+const df=d=>d===0?'±0':d>0?'+'+d:String(d);
+function stepper(k,f,v){return`<span class="step"><button data-a="st" data-k="${esc(k)}" data-f="${f}" data-v="-1" aria-label="減らす">−</button><output>${v||'–'}</output><button data-a="st" data-k="${esc(k)}" data-f="${f}" data-v="1" aria-label="増やす">＋</button></span>`}
+function renderScore(v){const r=S.round&&co&&S.round.c===co.id?S.round:null,t=r?sum(r):{s:0,p:0,n:0,d:0};
+  v.innerHTML=`<div class="page"><h1>スコア</h1>${!co||!H.length?'<p>ナビでコースを選ぶと、ここにスコアを入れられるよ。</p>':`<div class="sum"><div>合計<b>${t.s||'–'}</b></div><div>パーとの差<b>${t.n?df(t.d):'–'}</b></div><div>パット<b>${t.p||'–'}</b></div></div><div class="list"><div class="sc sub"><span></span><span style="text-align:center">打数</span><span style="text-align:center">パット</span></div>${H.map(h=>{const x=r&&r.s[h.k]||{};return`<div class="sc"><b>${esc(h.k)}<small>PAR${h.par}</small></b>${stepper(h.k,'s',x.s)}${stepper(h.k,'p',x.s?(x.p||'0'):0)}</div>`}).join('')}</div><div style="height:12px"></div>${t.n?'<button class="btn w" data-a="fin">このラウンドを終わる</button>':''}`}
+  ${S.rounds.length?`<h2>これまで</h2><div class="list">${S.rounds.map(r=>{const t=sum(r);return`<div class="course"><div><b>${t.s}（${df(t.d)}）パット${t.p}</b><span>${esc(r.d)} ${esc(r.name)}・${t.n}ホール</span></div><button class="txt" data-a="rdel" data-id="${esc(r.id)}">削除</button></div>`}).join('')}</div>`:''}</div>`}
+function bump(k,f,d){const h=H.find(x=>x.k===k),r=curRound(),x=r.s[k]=r.s[k]||{s:0,p:0,par:h.par};x.par=h.par;if(f==='s')x.s=x.s?Math.max(0,x.s+d):d>0?h.par:0;else if(x.s)x.p=Math.max(0,Math.min(x.s,(x.p||0)+d));else{x.s=h.par;x.p=d>0?1:0}if(x.p>x.s)x.p=x.s;save()}
+function scSheet(){const x=S.round&&S.round.c===co.id&&S.round.s[hole.k]||{};sheet(`<h2>${esc(hole.k)}番 PAR${hole.par}</h2><div class="row" style="justify-content:space-between;margin-bottom:12px"><b>打数</b>${stepper(hole.k,'s',x.s)}</div><div class="row" style="justify-content:space-between;margin-bottom:18px"><b>パット</b>${stepper(hole.k,'p',x.s?(x.p||'0'):0)}</div><button class="btn w" data-a="scnext">次のホールへ</button>`)}
+
+/* ---- 設定 ---- */
+function renderSet(v){v.innerHTML=`<div class="page"><h1>設定</h1><h2>使う機能</h2><div class="list">${FEATS.map(([k,n,d])=>`<button class="tog" role="switch" aria-checked="${!!S.feats[k]}" data-a="tog" data-k="${k}"><span>${n}<small>${d}</small></span><i></i></button>`).join('')}</div>
+  <h2>グリーンの速さ</h2><div class="chips">${[[7.5,'遅い'],[9,'普通'],[10.5,'速い'],[12,'激速']].map(([s,n])=>`<button data-a="stimp" data-v="${s}" class="${S.stimp===s?'on':''}">${n}（${s}ft）</button>`).join('')}</div>
+  <h2>コース</h2>${co?`<p>${esc(co.name)}</p><button class="btn w" data-a="dl">電波が悪い時用に地図を保存</button><div class="act"><button data-a="edit" style="background:#fff">グリーンを登録・修正</button><button data-a="scode" style="background:#fff">コースを人に渡す</button></div><div class="act"><button data-a="pickc" style="background:#fff">別のコースにする</button><button data-a="cdrop" style="background:#fff">このコースを読み直す</button></div>`:'<button class="btn g w" data-a="pickc">コースを選ぶ</button>'}
+  <h2>バックアップ</h2><p class="sub">クラブ・コツ・スコアは、このiPhoneの中だけに保存されてる。たまにファイルに書き出しておくと安心。</p><div class="act"><button data-a="bk" style="background:#fff">書き出す</button><button data-a="rs" style="background:#fff">読み込む</button></div><input type="file" id="file" accept=".json,application/json" hidden>
+  <h2>知っておいてほしいこと</h2><p class="sub">GPSは数ヤードずれる。傾斜は国の標高データからの目安で、カップまわりの細かいうねりやグリーン改修は反映されない。競技では、高低差やおすすめの表示が規則違反になることがある。</p><p class="sub">地図・標高：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>（国土地理院）　コース形状：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p></div>`;
+  $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||j.v!==1||!Array.isArray(j.clubs)||!Array.isArray(j.rounds))throw 0;
+      const cs={};for(const k in j.courses||{}){const c=cleanCourse(j.courses[k]);cs[c.id]=c}
+      const num=x=>x===''||x==null?'':(+x||'');const n=blank();
+      n.clubs=j.clubs.slice(0,40).map(c=>({id:uid(),name:String(c.name).slice(0,12),shots:(c.shots||[]).slice(0,12).map(s=>({id:uid(),sw:String(s.sw).slice(0,12),carry:num(s.carry),run:num(s.run),memo:String(s.memo||'').slice(0,200),rec:(s.rec||[]).filter(Number.isFinite).slice(-30)}))}));
+      const rd=r=>{const o={id:uid(),d:String(r.d).slice(0,10),c:String(r.c),name:String(r.name).slice(0,60),s:{}};for(const k in r.s)o.s[String(k).slice(0,6)]={s:+r.s[k].s||0,p:+r.s[k].p||0,par:+r.s[k].par||4};return o};
+      n.rounds=j.rounds.map(rd);n.round=j.round?rd(j.round):null;n.courses=cs;for(const[k]of FEATS)if(j.feats&&k in j.feats)n.feats[k]=j.feats[k]?1:0;n.stimp=+j.stimp||9;
+      pend=n;sheet(`<h2>この内容に入れ替える？</h2><p>クラブ${n.clubs.length}本、ラウンド${n.rounds.length}回、コース${Object.keys(cs).length}つ。今の内容は消えるよ。</p><button class="btn w" data-a="rsok">入れ替える</button><button class="btn g w" style="margin-top:8px" data-a="close">やめる</button>`)}catch(x){toast('このファイルは読み込めなかった')}}}
+let pend=null;
+async function give(text,name,type){const f=new File([text],name,{type});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+async function download(){if(!('caches'in window))return toast('このブラウザでは保存できない');const pts=[];co.greens.forEach(g=>pts.push(g.c||g.r[0]));co.holes.forEach(h=>h.path&&pts.push(...h.path));if(!pts.length)return toast('先にグリーンを登録してね');
+  const m=.0012,b=[Math.min(...pts.map(p=>p[0]))-m,Math.min(...pts.map(p=>p[1]))-m,Math.max(...pts.map(p=>p[0]))+m,Math.max(...pts.map(p=>p[1]))+m],us=[],add=(id,z,e)=>{for(let x=Math.floor(C.tileX(b[1],z));x<=C.tileX(b[3],z);x++)for(let Y=Math.floor(C.tileY(b[2],z));Y<=C.tileY(b[0],z);Y++)us.push(`https://cyberjapandata.gsi.go.jp/xyz/${id}/${z}/${x}/${Y}.${e}`)};
+  for(const z of[14,15,16,17,18])add('seamlessphoto',z,'jpg');add('dem1a_png',17,'png');add('dem5a_png',15,'png');add('dem_png',14,'png');
+  const c=await caches.open('golf-tiles-v1');let n=0,bad=0,i=0;sheet(`<h2>地図を保存中</h2><p id="dlp">0 / ${us.length}</p><p class="sub">終わるまでこの画面のままにしてね</p>`);
+  await Promise.all([0,1,2,3].map(async()=>{while(i<us.length){const u=us[i++];try{if(!await c.match(u)){const r=await fetch(u);if(r.ok)await c.put(u,r);else if(r.status!==404&&r.status!==403)bad++}}catch(e){bad++}n++;const p=$('#dlp');if(p)p.textContent=n+' / '+us.length}}));
+  sheet(null);toast(bad?bad+'枚は保存できなかった。電波のいい所でもう一度':'保存したよ。電波が無くても地図が出る')}
+
+/* ---- ボタンの処理 ---- */
+const shotOf=d=>{const c=S.clubs.find(c=>c.id===d.c);return[c,c&&c.shots.find(s=>s.id===d.s)]};
+function step(d){if(ed){const n=ed.n+d;if(n<1||n>36)return;ed={n,step:'g'};last='';render();return}const i=H.indexOf(hole);setHole(H[(i+d+H.length)%H.length])}
+const ACT={
+  prev:()=>step(-1),next:()=>step(1),close:()=>sheet(null),
+  holes:()=>{const n=nearHole(),gr=[...new Set(H.map(h=>h.grp))];sheet(`<h2>ホールを選ぶ</h2>${gr.map(g=>`${g?`<p class="sub" style="margin-bottom:4px">${esc(g)}コース</p>`:''}<div class="grid9">${H.filter(h=>h.grp===g).map(h=>`<button data-a="hole" data-k="${esc(h.k)}" class="${h===hole?'on':''} ${h===n?'near':''}">${h.n}</button>`).join('')}</div>`).join('')}${n?`<p class="sub">青い枠が今いるホール</p>`:''}<button class="btn g w" data-a="pickc">別のコースにする</button>`)},
+  hole:d=>{sheet(null);setHole(H.find(h=>h.k===d.k))},
+  gps:()=>{if(man){man=null;over=null;view.auto=true;refresh();back()}else if(!gps){if(gpsErr==='位置情報がオフ')sheet('<h2>位置情報をオンにする</h2><p>iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」→「Safariのサイト」を「使用中のみ」にして、「正確な位置情報」もオンにしてね。そのあとこの画面を開き直して、「許可」を押せばOK。</p><button class="btn w" data-a="close">閉じる</button>');startGPS()}},
+  fit:()=>{if(view.auto)gview=!gview;view.auto=true;fit();back();draw();panel()},
+  aimx:()=>{aim=null;elev=null;view.auto=true;loadElev();fit();last='';panel();draw();back()},
+  ab:()=>{hole.gi=(hole.gi+1)%hole.gs.length;const g=gview;setHole(hole);gview=g;fit();draw();back()},
+  al:d=>manual('al',+d.v),cr:d=>manual('cr',+d.v),auto:()=>{over=null;last='';panel();draw()},
+  mark:()=>{mark={...me()};toast('打った場所を記録。ボールの所に着いたら「記録する」');last='';panel();draw()},
+  meas:()=>{const d=y(C.dist(mark,me()));sheet(`<h2>${d}y 飛んだ</h2><p class="sub">どの打ち方だった？</p><div class="chips">${S.clubs.flatMap(c=>c.shots.map(s=>`<button data-a="rec" data-c="${c.id}" data-s="${s.id}" data-d="${d}">${esc(c.name)} ${esc(s.sw)}</button>`)).join('')||'<p>クラブがまだ登録されてない</p>'}</div><button class="btn g w" data-a="mclr">記録しないで消す</button>`)},
+  rec:d=>{const[c,s]=shotOf(d);s.rec=[...(s.rec||[]),+d.d].slice(-30);mark=null;save();sheet(null);toast(c.name+' '+s.sw+' に'+d.d+'yを記録');last='';panel();draw()},
+  mclr:()=>{mark=null;sheet(null);last='';panel();draw()},
+  sc:scSheet,st:d=>{bump(d.k,d.f,+d.v);if(tab==='score'){const t=$('.page').scrollTop;render();$('.page').scrollTop=t}else{scSheet();last='';panel()}},
+  scnext:()=>{sheet(null);step(1)},
+  fin:()=>{S.rounds.unshift(S.round);S.round=null;save();render();toast('お疲れさま。記録に残したよ')},
+  rdel:d=>{sheet(`<h2>このラウンドを消す？</h2><p>元には戻せないよ。</p><button class="btn w" style="background:var(--flag)" data-a="rdel2" data-id="${esc(d.id)}">消す</button><button class="btn g w" style="margin-top:8px" data-a="close">やめる</button>`)},
+  rdel2:d=>{S.rounds=S.rounds.filter(r=>r.id!==d.id);save();sheet(null);render()},
+  go:d=>loadCourse(src(d.id)),pick:d=>loadCourse(results[d.i]),
+  manual:d=>{sheet(null);put(src(d.id),{holes:[],greens:[],haz:[]})},
+  import:()=>{try{const t=$('#code').value.trim();if(!t.startsWith('GOLF1:'))throw 0;const c=cleanCourse(JSON.parse(decodeURIComponent(escape(atob(t.slice(6))))));if(!c.id||!c.holes.length)throw 0;S.courses[c.id]=c;save();hole=null;openCourse(c.id);toast(c.name+' を取り込んだよ')}catch(e){toast('コードが途中で切れてるか、形式が違うみたい')}},
+  scode:async()=>{const t=shareCode();if(t.length>12000||!navigator.clipboard)return give(t,'golf-course.txt','text/plain');try{await navigator.clipboard.writeText(t);toast('コードをコピーした。LINEで送って、相手の「もらったコースを入れる」に貼ればOK')}catch(e){give(t,'golf-course.txt','text/plain')}},
+  pickc:()=>{sheet(null);co=null;hole=null;ed=null;S.cur=null;save();tab='nav';render()},
+  cdrop:()=>sheet(`<h2>このコースを読み直す？</h2><p>自分で登録・修正したグリーンの位置は消えるよ。</p><button class="btn w" data-a="cdrop2">読み直す</button><button class="btn g w" style="margin-top:8px" data-a="close">やめる</button>`),
+  cdrop2:()=>{const id=co.id,p=PRESET.find(x=>x.id===id)||(/^osm[rw]\d+$/.test(id)?{id,name:co.name,lat:co.lat,lon:co.lon,osm:id.slice(3),bbox:co.bbox}:null);sheet(null);if(!p)return toast('もらったコースは読み直せない');delete S.courses[id];co=null;hole=null;S.cur=null;save();tab='nav';loadCourse(p)},
+  edit:()=>{sheet(null);startEdit(hole&&!hole.grp?hole.n:1)},
+  epar:d=>{const h=edHole();if(h){h.par=+d.v;h.parSet=1}else ed.par=+d.v;save();last='';panel()},
+  estep:()=>{ed.step=ed.step==='g'?'t':'g';last='';panel()},enext:()=>step(1),
+  edone:()=>{const n=ed.n;H=co.holes=H.filter(h=>h.gs.length);ed=null;save();if(!H.length){delete S.courses[co.id];co=null;hole=null;S.cur=null;save();render()}else{setHole(H.find(h=>h.k===String(n))||H[0])}},
+  toclubs:()=>{tab='clubs';render()},
+  set0:()=>{['1W','3W','5U','5I','6I','7I','8I','9I','PW','50°','56°'].forEach(addClub);const s=S.clubs.find(c=>c.name==='56°');if(s&&s.shots.length===1)s.shots.push(mkShot('3時9時'));save();render()},
+  cadd:()=>sheet(`<h2>クラブを追加</h2><div class="chips">${CLUBS.filter(n=>!S.clubs.some(c=>c.name===n)).map(n=>`<button data-a="cadd2" data-n="${n}">${n}</button>`).join('')}</div><div class="row"><input type="text" id="cn" placeholder="ほかの名前" maxlength="12"><button class="btn" data-a="cadd3">追加</button></div>`),
+  cadd2:d=>{addClub(d.n);sheet(null);render()},cadd3:()=>{addClub($('#cn').value.trim());sheet(null);render()},
+  cdel:d=>{const c=S.clubs.find(c=>c.id===d.c);sheet(`<h2>${esc(c.name)}を消す？</h2><p>飛距離とコツも消えるよ。</p><button class="btn w" style="background:var(--flag)" data-a="cdel2" data-c="${c.id}">消す</button><button class="btn g w" style="margin-top:8px" data-a="close">やめる</button>`)},
+  cdel2:d=>{S.clubs=S.clubs.filter(c=>c.id!==d.c);save();sheet(null);render()},
+  sadd:d=>{const c=S.clubs.find(c=>c.id===d.c);sheet(`<h2>${esc(c.name)}の打ち方</h2><div class="chips">${SWINGS.filter(n=>!c.shots.some(s=>s.sw===n)).map(n=>`<button data-a="sadd2" data-c="${c.id}" data-n="${n}">${n}</button>`).join('')}<button data-a="sadd2" data-c="${c.id}" data-n="">自分で書く</button></div>`)},
+  sadd2:d=>{S.clubs.find(c=>c.id===d.c).shots.push(mkShot(d.n));save();sheet(null);keep()},
+  sdel:d=>{const c=S.clubs.find(c=>c.id===d.c);c.shots=c.shots.filter(s=>s.id!==d.s);save();keep()},
+  useavg:d=>{const[,s]=shotOf(d),r=s.rec,av=Math.round(r.reduce((a,b)=>a+b,0)/r.length);s.carry=Math.max(1,av-(+s.run||0));save();keep()},
+  tog:d=>{S.feats[d.k]=S.feats[d.k]?0:1;save();keep()},stimp:d=>{S.stimp=+d.v;save();keep()},
+  dl:download,bk:()=>give(JSON.stringify(S),'golf-navi-'+today()+'.json','application/json'),rs:()=>$('#file').click(),
+  rsok:()=>{S=pend;pend=null;co=null;hole=null;ed=null;save();sheet(null);render();toast('読み込んだよ')}
+};
+function keep(){const t=$('.page').scrollTop;render();$('.page').scrollTop=t}
+function manual(f,v){const o=calc();if(!over)over={al:o.putt?Math.round(o.putt.along*200)/200:0,cr:o.putt?Math.round(o.putt.cross*200)/200:0};over[f]=Math.max(-.08,Math.min(.08,over[f]+v*.005));last='';panel();draw()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){if(ed&&tab==='nav')ACT.edone();tab=t.dataset.tab;last='';$('#toast').classList.remove('on');render();return}const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset)});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d&&d.f){const[,s]=shotOf(d);if(!s)return;s[d.f]=e.target.type==='number'?(e.target.value===''?'':Math.max(0,Math.min(400,+e.target.value||0))):e.target.value;save()}
+  if(e.target.id==='erad'){const h=edHole();co.greens[h.gs[0]].rad=+e.target.value;save();draw()}});
+if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if(S.cur&&S.courses[S.cur.id])openCourse(S.cur.id);else render();
+window.__t={calc,view,get s(){return S},toS,get me(){return me()},get pin(){return pin},get field(){return field}};
+})();
+</script>
+</body>
+</html>
