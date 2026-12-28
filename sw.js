@@ -1,6 +1,6 @@
 /* 電波が悪くても開けるようにするファイル。index.html と同じ場所に置く */
-const APP='golf-app-v1',TILES='golf-tiles-v1';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','./index.html','./icon.png'])).then(()=>self.skipWaiting()))});
+const APP='golf-app-v2',TILES='golf-tiles-v1';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(APP).then(c=>c.addAll(['./','./index.html','./icon.png','./saira.woff2','./scope.jpg'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('golf-')&&k!==APP&&k!==TILES).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;const u=new URL(e.request.url);
